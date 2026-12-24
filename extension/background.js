@@ -16,8 +16,9 @@ function launchViaHost() {
         console.log("[Claude] Native host not registered:", chrome.runtime.lastError.message);
       }
     });
-    // Forward cookies through native messaging channel
-    port.postMessage({ type: "ping" });
+    // The host answers once the widget is up. Close the channel then, so the
+    // host process does not stay in memory.
+    port.onMessage.addListener(() => port.disconnect());
   } catch (e) {
     console.log("[Claude] Native messaging unavailable:", e);
   }
@@ -25,7 +26,7 @@ function launchViaHost() {
 
 // ── Cookie sync via HTTP ──────────────────────────────────────────────────────
 
-async function syncCookies() {
+async function syncCookies(retry = true) {
   const [sk, org] = await Promise.all([
     chrome.cookies.get({ url: "https://claude.ai", name: "sessionKey" }),
     chrome.cookies.get({ url: "https://claude.ai", name: "lastActiveOrg" }),
@@ -43,6 +44,8 @@ async function syncCookies() {
   } catch (_) {
     // Widget not running — try to launch via native messaging
     launchViaHost();
+    // Send the login as soon as it has started, not at the next 5-minute sync
+    if (retry) setTimeout(() => syncCookies(false), 8000);
   }
 }
 

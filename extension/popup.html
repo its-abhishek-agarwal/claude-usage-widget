@@ -15,33 +15,37 @@
     .row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
     .label { font-size: 11px; color: #999; }
     .pct   { font-size: 13px; font-weight: bold; }
-    .bar-bg { background: #383838; border-radius: 3px; height: 5px; flex: 1; margin: 0 8px; }
+    .bar-bg { background: #383838; border-radius: 3px; height: 5px; flex: 1; margin: 0; }
     .bar-fill { height: 5px; border-radius: 3px; transition: width .3s; }
-    .status { font-size: 10px; color: #666; margin-top: 10px; }
+    .status { font-size: 11px; color: #a8a49b; margin-top: 10px; }
     .btn {
       margin-top: 8px; width: 100%; padding: 6px;
       background: #252525; color: #e0e0e0; border: none;
-      border-radius: 6px; cursor: pointer; font-size: 11px;
+      border-radius: 10px; cursor: pointer; font-size: 11px;
     }
     .btn:hover { background: #2e2e2e; }
     .divider { border: none; border-top: 1px solid #2a2a2a; margin: 10px 0 8px; }
     .action-row {
       display: flex;
       gap: 6px;
+      margin-top: 6px;
     }
     .btn-action {
       flex: 1;
       padding: 6px 8px;
       font-size: 11px;
       border: none;
-      border-radius: 6px;
+      border-radius: 10px;
       cursor: pointer;
       white-space: nowrap;
     }
     .btn-download {
+      width: 100%;
+      padding: 8px;
       background: #da7756;
       color: #fff;
     }
+    .btn-download[hidden] { display: none; }
     .btn-download:hover { background: #c4634a; }
     .btn-donate {
       background: #1f1a17;
@@ -51,7 +55,7 @@
     .btn-donate:hover { background: #2b1a14; }
     .made-with {
       font-size: 10px;
-      color: #444;
+      color: #8a867d;
       text-align: center;
       margin-top: 8px;
     }
@@ -64,8 +68,8 @@
   </div>
   <button class="btn" id="syncBtn">Sync Now</button>
   <hr class="divider">
+  <button class="btn-action btn-download" id="downloadBtn">Download Widget</button>
   <div class="action-row">
-    <button class="btn-action btn-download" id="downloadBtn">Download Widget</button>
     <button class="btn-action btn-donate" id="kofiBtn">&#10084; Ko-fi</button>
     <button class="btn-action btn-donate" id="razorpayBtn">&#10084; Razorpay</button>
   </div>

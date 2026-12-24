@@ -1,0 +1,46 @@
+name: Release
+
+# Every push is built and tested. A tag such as v2.0.0 is also published.
+on:
+  push:
+    branches: ["**"]
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Build
+        shell: cmd
+        run: |
+          python setup_env.py .build-venv requirements-build.txt || exit /b 1
+          copy /y requirements-build.txt .build-venv\installed.txt
+          call build.bat
+
+      - name: Install, start and uninstall on this clean machine
+        run: .build-venv\Scripts\python.exe tests\smoke_exe.py dist\ClaudeTracker.exe
+
+      - name: Check the tag matches the version
+        if: github.ref_type == 'tag'
+        run: |
+          $version = (Get-Item dist\ClaudeTracker.exe).VersionInfo.ProductVersion
+          if ("v$version" -ne "${{ github.ref_name }}") { throw "Tag ${{ github.ref_name }} but the exe is $version" }
+
+      - name: Publish
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $hash = (Get-FileHash dist\ClaudeTracker.exe -Algorithm SHA256).Hash.ToLower()
+          (Get-Content RELEASE_NOTES.md -Raw) + "`nSHA-256 of ``ClaudeTracker.exe``: ``$hash```n" | Set-Content notes.md
+          gh release create "${{ github.ref_name }}" dist\ClaudeTracker.exe dist\ClaudeTracker-extension.zip --title "Claude Usage Tracker ${{ github.ref_name }}" --notes-file notes.md
+          if ($LASTEXITCODE) { exit 1 }

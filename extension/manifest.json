@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "Claude Usage Tracker",
-  "version": "1.0",
-  "description": "Sends Claude.ai session cookies to the desktop widget so it can show real-time usage.",
+  "name": "Claude Usage Tracker Widget",
+  "version": "1.4",
+  "description": "Real-time Claude.ai usage stats in a sleek floating widget. Works with the Windows desktop app — no tab switching, no guesswork.",
   "permissions": [
     "cookies",
     "alarms",
@@ -11,22 +11,19 @@
   ],
   "host_permissions": [
     "https://claude.ai/*",
-    "http://127.0.0.1:9871/*"
+    "http://127.0.0.1:9871/*",
+    "https://claude-usage-limit-tracker.vercel.app/*"
   ],
   "background": {
     "service_worker": "background.js"
   },
   "action": {
     "default_popup": "popup.html",
-    "default_title": "Claude Usage Tracker"
+    "default_title": "Claude Usage Tracker Widget"
   },
   "icons": {
     "16":  "icon16.png",
     "48":  "icon48.png",
     "128": "icon128.png"
-  },
-  "web_accessible_resources": [{
-    "resources": ["installed.html", "installed.css", "installed.js"],
-    "matches": ["<all_urls>"]
-  }]
+  }
 }

@@ -1,0 +1,22 @@
+Version 2 is a rewrite of the widget.
+
+**New**
+- Insights drawer: weekly pace, how much of the weekly limit you used each day, and Claude Code tokens per day and model on this PC
+- Tells you when you will hit a limit at your current pace, and alerts you at 75% and 90%
+- Weekly usage split by Claude Code, chats and more
+- Extra credits with spending and balance
+- Switch between accounts
+- Firefox works without an extension
+
+**Fixed**
+- Credit amounts were shown 100 times too high
+- Crashes at startup such as "No module named '_tkinter'"
+- Claude Design was shown at 0% when Claude does not report it
+- Sharp text on scaled displays
+
+**Safer and smaller**
+- No administrator rights needed
+- Your login is stored encrypted, and websites cannot reach the widget
+- 20 MB instead of 28 MB
+
+**Updating:** download `ClaudeTracker.exe` and run it. It replaces the old version and keeps your login. Windows may warn about an unrecognized app because the file is not code-signed: choose **More info**, then **Run anyway**.

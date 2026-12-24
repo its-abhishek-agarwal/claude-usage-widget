@@ -2,54 +2,67 @@
 
 A floating Windows desktop widget that shows your Claude.ai usage limits in real time — no need to open the browser.
 
+![The widget with the insights drawer open](store-assets/screenshot-2-insights.png)
+
 ## What it does
 
-- Floating pill widget in the corner of your screen — progress bar + % + time until reset
-- Click to expand: shows all 4 usage categories (Current Session, This Week, Claude Design, Extra Usage)
-- System tray icon with live progress arc
-- Starts automatically with Windows
-- Chrome extension syncs your session automatically whenever you visit claude.ai
+- Floating pill with your session usage and the time until it resets. Drag it anywhere, it remembers the spot
+- Click it for details: session, week (split by Claude Code, chats and so on), any extra weekly limits, and extra credits with balance
+- Warns you at 75% and 90%, and tells you when you will hit a limit at your current pace
+- Insights drawer: weekly pace, how much of the weekly limit you used each day, and Claude Code tokens per day and model on this PC
+- Switches between accounts if you have more than one plan
+- Tray icon with your live percentage
+- Starts with Windows (can be turned off from the tray menu)
 
 ## Installation
 
-1. **Install the Chrome extension** — [Chrome Web Store](https://chromewebstore.google.com/detail/claude-usage-tracker/afmgmecdicfghaeoadoklpddoocpeenj)
-2. **Download and run `ClaudeTracker.exe`** — [Download](https://claude-usage-limit-tracker.vercel.app/#download)
-   - Windows may show a SmartScreen warning → click **More info** → **Run anyway**
-   - The app installs to `C:\Program Files\ClaudeTracker\` and appears in Start Menu search
+1. **Install the browser extension** from the [Chrome Web Store](https://chromewebstore.google.com/detail/claude-usage-tracker/afmgmecdicfghaeoadoklpddoocpeenj) (Chrome, Edge, Brave)
+2. **Download and run `ClaudeTracker.exe`** from the [website](https://claude-usage-limit-tracker.vercel.app/#download)
+   - No Python and no administrator rights needed. It installs to `%LOCALAPPDATA%\Programs\ClaudeTracker`
+   - Windows may warn that the app is unrecognized because it is not code-signed. Choose **More info**, then **Run anyway**. If there is no such button: right-click the file, **Properties**, tick **Unblock**, **OK**, and open it again
+3. Open claude.ai once. The widget connects by itself
 
-That's it. The widget will appear in your system tray and the pill will show your usage.
+**Firefox:** no extension needed. Sign in to claude.ai in Firefox, then choose **Connect account** in the tray menu.
 
 ## Requirements
 
-- Windows 10 / 11
-- Chrome or Edge browser
-- A Claude.ai account
+Windows 10 or 11 (64-bit) and a Claude.ai account.
 
-## Building from source
+## Run from source
 
-```bash
-pip install -r requirements.txt
-python make_icons.py
-python -m PyInstaller ClaudeTracker.spec --clean --noconfirm
-```
+Needs Python 3.9 or newer. Double-click `run.bat`. It creates its own environment in `.venv` and does not touch your other Python packages.
 
-The compiled `.exe` will be in `dist/`.
+To see the widget with made-up numbers, without an account: `run.bat --demo`
+
+## Build the .exe
+
+Needs Python 3.11. Run `build.bat`. It runs the tests, then writes the exe and the extension zip to `dist/`.
+
+Releases are built by GitHub Actions from a version tag (`.github/workflows/release.yml`), which also installs, starts and uninstalls the exe on a clean Windows machine first.
+
+## Troubleshooting
+
+- The log is at `%USERPROFILE%\.claude_tracker\tracker.log`. It never contains your login
+- Setup problems with `run.bat` are written to `install.log`
 
 ## Project structure
 
 ```
-claude_tracker.py   — main widget app
-extension/          — Chrome extension
-setup_host.py       — registers native messaging host
-run.bat             — installer/launcher for Python source users
-build.bat           — builds the .exe via PyInstaller
-make_icons.py       — generates icons (uses claude_logo_source.png if present)
-requirements.txt    — Python dependencies
+claude_tracker.py    entry point and app
+tracker_core.py      reads the usage data: limits, money, pace, alerts
+tracker_insights.py  usage history and Claude Code token counts
+tracker_ui.py        pill, panel, insights drawer, tray icon, setup window
+tracker_store.py     settings and encrypted login
+tracker_server.py    local connection for the browser extension
+tracker_install.py   install, startup, uninstall
+extension/           browser extension
+store-assets/        images for the store page
+tests/               python -m unittest discover -s tests
 ```
 
 ## Privacy
 
-The widget reads your Claude.ai session cookies locally and calls the Claude.ai API directly from your machine. No data is sent to any third-party server.
+The widget calls claude.ai directly from your PC. Nothing is sent anywhere else. Your login is stored encrypted for your Windows user, and websites cannot reach the widget's local connection. The insights drawer reads only token counts from Claude Code's log files, never messages, and only while it is open. Full text: [privacy policy](https://claude-usage-limit-tracker.vercel.app/privacy.html)
 
 ---
 

@@ -1,70 +1,60 @@
 @echo off
-title Claude Tracker Installer
+setlocal
+title Claude Usage Tracker
+cd /d "%~dp0"
+set "VPY=.venv\Scripts\python.exe"
+set "LOG=install.log"
 
-if "%1"=="GO" goto main
-start "" cmd /c ""%~f0" GO"
-exit
+rem Already set up and healthy? Then just start.
+"%VPY%" -c "import requests, PIL, pystray, tkinter" >nul 2>&1
+if not errorlevel 1 goto launch
 
-:main
+rem Run each candidate instead of only looking for it: Windows ships a fake
+rem "python" that opens the Microsoft Store.
+set "PY="
+call :try py -3
+call :try python
+call :try python3
+if not defined PY goto nopython
+
+echo Setting up (first run only, about a minute)...
+%PY% setup_env.py .venv requirements.txt > "%LOG%" 2>&1
+if errorlevel 1 goto failed
+"%VPY%" -c "import requests, PIL, pystray, tkinter" >> "%LOG%" 2>&1
+if errorlevel 1 goto failed
+
+:launch
+if "%~1"=="--setup-only" goto ready
+start "" ".venv\Scripts\pythonw.exe" claude_tracker.py %*
+echo Claude Usage Tracker is running. Look for the pill in the corner of your screen.
+ping -n 4 127.0.0.1 >nul
+exit /b 0
+
+:ready
+echo Setup OK.
+exit /b 0
+
+:try
+if defined PY exit /b 0
+%* -c "import sys, tkinter, venv; sys.exit(sys.version_info < (3, 9))" >nul 2>&1
+if not errorlevel 1 set "PY=%*"
+exit /b 0
+
+:nopython
 echo.
-echo Claude Tracker Installer
-echo ========================
+echo Python 3.9 or newer was not found.
+echo Install it from https://www.python.org/downloads/ and run this file again.
+echo Or skip Python and download ClaudeTracker.exe:
+echo https://github.com/its-abhishek-agarwal/claude-usage-widget/releases/latest
 echo.
+if not "%~1"=="--setup-only" pause
+exit /b 1
 
-set LOG=%~dp0install.log
-echo Install started %date% %time% > "%LOG%"
-
-rem Check Python
-where python >nul 2>&1
-if %errorlevel% neq 0 (
-    echo ERROR: Python not found.
-    echo Install from https://www.python.org/downloads/
-    echo Check "Add Python to PATH" during install, then run this again.
-    echo ERROR: Python not found >> "%LOG%"
-    pause
-    exit /b 1
-)
-for /f "tokens=*" %%v in ('python --version 2^>^&1') do echo  Found: %%v
-for /f "tokens=*" %%v in ('python --version 2^>^&1') do echo Found: %%v >> "%LOG%"
-
-rem Install dependencies (one-time)
-if not exist "%~dp0.deps_installed" (
-    echo.
-    echo Installing dependencies, please wait...
-    pip install -r "%~dp0requirements.txt" -q --disable-pip-version-check >> "%LOG%" 2>&1
-    if %errorlevel% neq 0 (
-        echo ERROR: pip install failed. See install.log for details.
-        echo pip FAILED >> "%LOG%"
-        pause
-        exit /b 1
-    )
-    echo done > "%~dp0.deps_installed"
-    echo Dependencies installed OK.
-    echo deps OK >> "%LOG%"
-)
-
-rem Register native messaging host
+:failed
 echo.
-echo Registering native host...
-python "%~dp0setup_host.py" >> "%LOG%" 2>&1
-if %errorlevel% neq 0 (
-    echo ERROR: setup_host.py failed. See install.log for details.
-    pause
-    exit /b 1
-)
-echo Done.
-
-rem Launch widget
+echo Setup failed. The reason is in install.log in this folder.
+echo You can also download ClaudeTracker.exe, which needs no Python:
+echo https://github.com/its-abhishek-agarwal/claude-usage-widget/releases/latest
 echo.
-echo Starting widget...
-python "%~dp0launcher.py" >> "%LOG%" 2>&1
-if %errorlevel% neq 0 (
-    echo ERROR: launcher.py failed. See install.log for details.
-    pause
-    exit /b 1
-)
-
-echo.
-echo Claude Tracker is running in your tray.
-echo.
-echo Success %date% %time% >> "%LOG%"
+if not "%~1"=="--setup-only" pause
+exit /b 1

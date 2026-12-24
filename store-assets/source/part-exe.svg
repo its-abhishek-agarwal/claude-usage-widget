@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 128" fill="none">
+  <path d="M42 4h50l30 30v78a12 12 0 0 1-12 12H42a12 12 0 0 1-12-12V16A12 12 0 0 1 42 4z" fill="#1f1e1d" stroke="#b5b1a8" stroke-width="3.5" stroke-linejoin="round"/>
+  <path d="M92 4v18a12 12 0 0 0 12 12h18" stroke="#b5b1a8" stroke-width="3.5" stroke-linejoin="round"/>
+  <rect x="50" y="42" width="42" height="42" rx="10" fill="#e08a6a"/>
+  <path d="M79.5 55.5a12 12 0 1 0 0 15" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
+  <rect x="66" y="92" width="78" height="30" rx="9" fill="#f2f0ea"/>
+  <text x="105" y="113" text-anchor="middle" font-family="Segoe UI, system-ui, sans-serif" font-weight="700" font-size="19" fill="#1f1e1d">.exe</text>
+</svg>

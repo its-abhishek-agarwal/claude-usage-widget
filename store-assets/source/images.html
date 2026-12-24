@@ -1,37 +1,169 @@
 <!DOCTYPE html>
-<!-- One picture per ?view=. Rendered by ../render.py. The widget pictures are real captures of `run.bat --demo`. -->
+<!-- One picture per ?view=. Rendered by ../render.py. The widget pictures are real captures of `run.bat --demo`; the desktop around the pill is drawn. -->
 <meta charset="utf-8">
 <style>
   @font-face { font-family: SG; src: url(schibsted-grotesk.woff2); font-weight: 400 900; }
+  :root { --page: #181716; --window: #1f1e1d; --card: #2a2927; --edge: #3b3936; --track: #45423e; --fg: #f2f0ea; --soft: #b5b1a8; --accent: #e08a6a; --green: #6fcf97; --amber: #f2b84b; --red: #f47c6c; }
   * { box-sizing: border-box; margin: 0; }
-  body { font: 500 27px/1.4 SG; color: #17232e; overflow: hidden; }
-  .v { display: none; position: relative; width: 100vw; height: 100vh; background: #cfe0ea url(desktop.jpg) center bottom / cover; }
-  h1 { font-size: 66px; font-weight: 750; line-height: 1.02; letter-spacing: -.035em; text-wrap: balance; }
-  p { margin-top: 22px; text-wrap: pretty; }
-  .copy { position: absolute; left: 64px; top: 72px; width: 530px; }
-  .win { position: absolute; right: 48px; bottom: 60px; display: flex; align-items: flex-end; gap: 10px; filter: drop-shadow(0 20px 34px #17232e66); }
-  .bar { position: absolute; inset: auto 0 0; height: 38px; background: #eef4f8d9; }
-  .pills { position: absolute; left: 64px; right: 64px; top: 330px; display: grid; gap: 34px; justify-items: start; }
-  .pills div { display: flex; align-items: center; gap: 40px; font-weight: 600; font-size: 30px; }
-  .pills img { height: 88px; filter: drop-shadow(0 10px 18px #17232e59); }
-  .plain { background: #e4ecf1; }
-  ol { position: absolute; left: 64px; right: 64px; top: 300px; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 48px; counter-reset: n; }
-  li { counter-increment: n; font-size: 26px; line-height: 1.35; }
-  li::before { content: counter(n); display: block; font-size: 92px; font-weight: 750; line-height: 1; letter-spacing: -.04em; margin-bottom: 18px; }
-  li b { display: block; font-size: 31px; line-height: 1.15; margin-bottom: 10px; }
-  .foot { position: absolute; left: 64px; right: 64px; bottom: 60px; padding-top: 26px; border-top: 2px solid #b9c8d2; }
+  body { font: 450 27px/1.42 SG; color: var(--fg); background: var(--page); overflow: hidden; }
+  .v { display: none; position: relative; isolation: isolate; overflow: hidden; }
+  .v > canvas { position: absolute; inset: 0; z-index: -1; }
+  h1 { font-size: 66px; font-weight: 700; line-height: 1.03; letter-spacing: -.035em; text-wrap: balance; }
+  p { color: #d3cfc6; text-wrap: pretty; }
+  h1 + p { margin-top: 24px; }
+  img, svg { display: block; }
+
+  /* Text on the left, widget on the right, both centered on the same line */
+  .split { position: absolute; inset: 0 64px; display: flex; align-items: center; justify-content: space-between; gap: 48px; }
+  .split .copy { flex: 1; }
+  .win { flex: none; display: flex; align-items: center; gap: 10px; filter: drop-shadow(0 24px 40px #000000b3); }
+
+  .head { position: absolute; left: 0; right: 0; top: 60px; text-align: center; }
+  .head h1 { font-size: 54px; }
+  .head p { margin-top: 14px; font-size: 25px; }
+
+  /* ── A drawn desktop with the real pill on it ── */
+  .screen { position: absolute; left: 64px; right: 64px; bottom: 56px; height: 540px; overflow: hidden; isolation: isolate; background: #131211; border: 1px solid #4a4743; border-radius: 20px; font: 400 13px/20px "Segoe UI"; color: var(--soft); }
+  .screen > canvas { position: absolute; inset: 0; z-index: -1; opacity: .55; }
+  .editor { position: absolute; left: 84px; top: 34px; right: 232px; bottom: 92px; display: grid; grid-template: 36px 1fr 126px / 176px 1fr; background: var(--window); border: 1px solid var(--edge); border-radius: 10px; overflow: hidden; box-shadow: 0 24px 60px #000000b3; }
+  .title { grid-column: 1 / 3; display: flex; align-items: center; padding: 0 14px; background: var(--card); color: var(--soft); }
+  .title i { margin-left: auto; display: flex; gap: 18px; align-items: center; }
+  .title u { width: 10px; height: 10px; border: 1px solid var(--soft); }
+  .title u:first-child { height: 0; border-width: 1px 0 0; }
+  .title u:last-child { border: 0; background: linear-gradient(45deg, transparent 46%, var(--soft) 46% 54%, transparent 54%), linear-gradient(-45deg, transparent 46%, var(--soft) 46% 54%, transparent 54%); }
+  .tree { grid-row: 2 / 4; padding: 14px 0; border-right: 1px solid var(--edge); line-height: 26px; }
+  .tree div { padding-left: 34px; } .tree .d { padding-left: 16px; } .tree .on { color: var(--fg); background: var(--card); }
+  pre { padding: 14px 18px; font: 400 13.5px/21px Consolas, monospace; color: #dcd8cf; overflow: hidden; }
+  pre s { text-decoration: none; color: #6b675f; } pre b { font-weight: 400; color: var(--accent); } pre i { font-style: normal; color: #a9c7a0; } pre em { font-style: normal; color: #d9b98a; }
+  .term { border-top: 1px solid var(--edge); background: #1a1918; }
+  .taskbar { position: absolute; inset: auto 0 0; height: 50px; display: flex; align-items: center; justify-content: center; gap: 10px; background: #242321f2; border-top: 1px solid var(--edge); }
+  .taskbar > span { position: relative; width: 38px; height: 38px; display: grid; place-items: center; border-radius: 7px; }
+  .taskbar > span.on { background: #ffffff14; }
+  .taskbar > span.on::after { content: ""; position: absolute; bottom: 2px; width: 14px; height: 3px; border-radius: 3px; background: var(--accent); }
+  .taskbar svg { width: 22px; height: 22px; fill: none; stroke: #d3cfc6; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  .tray { position: absolute; right: 18px; display: flex; align-items: center; gap: 13px; font-size: 12px; line-height: 16px; text-align: right; color: var(--fg); }
+  .tray svg { width: 17px; height: 17px; }
+  .tray img { width: 23px; }
+  .screen .pill { position: absolute; right: 18px; bottom: 66px; width: 262px; filter: drop-shadow(0 12px 22px #000000cc); }
+  .halo { position: absolute; right: -90px; bottom: -40px; width: 480px; height: 260px; background: radial-gradient(closest-side, #6fcf974d, transparent); }
+  #scene .screen { inset: 0; height: auto; border-radius: 0; border: 0; }
+
+  /* ── Two parts ── */
+  .parts { position: absolute; left: 64px; right: 64px; top: 158px; height: 330px; display: grid; grid-template-columns: 1fr 48px 1fr; align-items: center; }
+  .part { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; text-align: center; background: var(--window); border: 1.5px solid #4a4743; border-radius: 28px; }
+  .part img { height: 136px; }
+  .part small { margin-top: 18px; font-size: 21px; line-height: 1.2; font-weight: 600; color: var(--accent); }
+  .part b { font-size: 34px; line-height: 1.25; font-weight: 650; letter-spacing: -.02em; }
+  .part span { margin-top: 6px; font-size: 21px; line-height: 1.35; color: var(--soft); }
+  .plus { position: relative; z-index: 1; justify-self: center; width: 88px; height: 88px; margin: 0 -20px; border-radius: 50%; background: var(--accent); border: 9px solid var(--page); }
+  .plus::before, .plus::after { content: ""; position: absolute; inset: 0; margin: auto; width: 32px; height: 5px; border-radius: 5px; background: var(--window); }
+  .plus::after { transform: rotate(90deg); }
+  .wire { position: absolute; left: 64px; top: 488px; width: 1152px; height: 60px; fill: none; stroke: #6b675f; stroke-width: 2; }
+  .result { position: absolute; left: 0; right: 0; top: 548px; display: grid; justify-items: center; }
+  .result img { height: 58px; }
+  .notes { position: absolute; left: 64px; right: 64px; bottom: 44px; display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  .note { display: flex; gap: 16px; align-items: center; padding: 16px 22px; font-size: 19px; line-height: 1.35; color: var(--soft); background: var(--window); border: 1px solid var(--edge); border-radius: 18px; }
+  .note svg { flex: none; width: 36px; fill: var(--green); }
+  .note.warn svg { fill: var(--amber); }
+  .note b { display: block; font-size: 21px; font-weight: 600; color: var(--fg); }
+
+  /* ── Alerts: the skyline goes from green to red, the pills climb with it ── */
+  .state { position: absolute; display: grid; justify-items: center; gap: 16px; font-size: 25px; font-weight: 600; }
+  .state img { height: 62px; filter: drop-shadow(0 14px 24px #000000b3); }
+  .toast { display: flex; align-items: center; gap: 18px; width: 340px; padding: 18px 22px; background: var(--card); border: 1px solid #4a4743; border-radius: 14px; box-shadow: 0 18px 40px #00000099; font: 400 19px/25px "Segoe UI"; color: var(--soft); }
+  .toast svg { width: 42px; height: 42px; flex: none; }
+  .toast { position: relative; }
+  .col { display: flex; flex-direction: column; justify-content: space-between; width: calc(316px * var(--k)); height: calc(476px * var(--k)); }
+  .col img { width: 100%; } .side { width: calc(264px * var(--k)); }
+  .toast.tall { display: block; width: auto; height: calc(114px * var(--k)); padding: calc(13px * var(--k)) calc(16px * var(--k)); border-radius: calc(12px * var(--k)); font-size: calc(14px * var(--k)); line-height: calc(20px * var(--k)); box-shadow: none; }
+  .toast.tall small { display: flex; align-items: center; gap: calc(8px * var(--k)); margin-bottom: calc(12px * var(--k)); font-size: calc(12px * var(--k)); }
+  .toast.tall svg { width: calc(16px * var(--k)); height: calc(16px * var(--k)); }
+  .toast.tall b { font-size: calc(15px * var(--k)); }
+  .toast b { display: block; font-weight: 600; font-size: 20px; color: var(--fg); }
 </style>
-<div class="v" id="overview"><div class="copy"><h1>See how much Claude you have left</h1><p>Your limits, resets and credits on the Windows desktop. No tab to open.</p></div>
-  <div class="win"><img src="panel.png" width="480"></div><div class="bar"></div></div>
-<div class="v" id="insights"><div class="copy" style="width:440px"><h1 style="font-size:58px">Know if you'll run out before the reset</h1><p>Weekly pace, usage per day, and Claude Code tokens by model.</p></div>
-  <div class="win" style="right:36px"><img src="panel_open.png" width="386"><img src="drawer.png" width="322"></div><div class="bar"></div></div>
-<div class="v" id="pill"><div class="copy" style="width:900px"><h1>Always in view, never in the way</h1></div>
-  <div class="pills"><div><img src="pill_green.png">Plenty left</div><div><img src="pill_amber.png">Alert at 75%</div><div><img src="pill_red.png">Alert again at 90%</div></div></div>
-<div class="v plain" id="setup"><div class="copy" style="width:1100px"><h1>Two downloads, two minutes</h1></div>
-  <ol><li><b>Add this extension</b>It passes your Claude sign-in to the widget on the same PC.</li><li><b>Download the widget</b>Use the button in the extension. No administrator rights needed.</li><li><b>Open claude.ai once</b>The widget connects by itself and starts with Windows.</li></ol>
-  <p class="foot">Your sign-in is stored encrypted on your PC. Nothing is sent to the developer.</p></div>
-<div class="v" id="tile"><img src="pill_green.png" style="position:absolute;left:45px;top:93px;width:350px;filter:drop-shadow(0 10px 16px #17232e66)"></div>
-<div class="v" id="marquee"><img src="pill_green.png" style="position:absolute;left:90px;top:150px;width:520px;filter:drop-shadow(0 14px 22px #17232e59)"><div class="win" style="right:80px;bottom:-190px"><img src="panel_open.png" width="400"><img src="drawer.png" width="334"></div></div>
-<div class="v" id="share"><div class="copy" style="left:56px;top:56px;width:560px"><h1 style="font-size:68px">See how much Claude you have left</h1><p>Free widget for Windows</p></div>
-  <div class="win" style="right:52px;bottom:50px"><img src="panel.png" width="474"></div></div>
-<script>document.getElementById(new URLSearchParams(location.search).get("view")).style.display = "block"</script>
+
+<svg width="0" height="0" style="position:absolute"><symbol id="app" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#e08a6a"/><path d="M22 10a9 9 0 1 0 0 12" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/></symbol></svg>
+
+<div class="v" id="overview" data-field="62"><div class="split"><div class="copy"><h1>See how much Claude you have left</h1><p>Your limits, resets and credits on the Windows desktop. No tab to open.</p></div>
+  <div class="win"><img src="panel.png" width="540"></div></div></div>
+
+<div class="v" id="insights" data-field="78"><div class="split" style="gap:36px;right:44px"><div class="copy"><h1 style="font-size:54px">Know if you'll run out before the reset</h1><p>Weekly pace, usage per day, and Claude Code tokens by model.</p></div>
+  <div class="win" style="--k:1.265"><div class="col"><div class="toast tall"><small><svg><use href="#app"/></svg>Claude Usage Tracker</small><div><b>This week at 75%</b>Resets in 3d 6h.</div></div><img src="panel_open.png"></div><img class="side" src="drawer.png"></div></div></div>
+
+<div class="v" id="action"><div class="head"><h1>Always in view, just above your taskbar</h1><p>Click the pill for details. Drag it anywhere.</p></div><div class="screen"></div></div>
+<div class="v" id="scene"><div class="screen"></div></div>
+
+<div class="v" id="setup"><div class="head" style="top:50px"><h1>Two parts. Get both.</h1></div>
+  <div class="parts"><div class="part"><img src="part-extension.svg"><small>Part 1</small><b>Browser extension</b><span>This one. Passes on your Claude sign-in.</span></div><i class="plus"></i>
+    <div class="part"><img src="part-exe.svg"><small>Part 2</small><b>Windows widget</b><span>Download it with the button in the extension.</span></div></div>
+  <svg class="wire" viewBox="0 0 1152 60"><path d="M276 0v14a16 16 0 0 0 16 16h268a16 16 0 0 1 16 16v14M876 0v14a16 16 0 0 1-16 16H592a16 16 0 0 0-16 16v14"/></svg>
+  <div class="result"><img src="pill_green.png"></div>
+  <div class="notes"><div class="note"><svg viewBox="0 0 24 24"><path d="M12 1 3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z"/></svg><div><b>Your data stays on your PC</b>Your sign-in is stored encrypted. No tracking.</div></div>
+    <div class="note warn"><svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg><div><b>Windows may warn you about the .exe</b>Choose More info, then Run anyway.</div></div></div></div>
+
+<div class="v" id="alerts" data-field="alerts"><div style="position:absolute;left:64px;top:72px;width:640px"><h1>Warns you before you hit the limit</h1></div>
+  <div class="state" style="left:64px;top:560px"><img src="pill_green.png"></div>
+  <div class="state" style="left:446px;top:400px"><img src="pill_amber.png"><div class="toast"><svg><use href="#app"/></svg><div><b>Session at 75%</b>Resets in 1h 24m.</div></div></div>
+  <div class="state" style="right:64px;top:200px"><img src="pill_red.png"><div class="toast"><svg><use href="#app"/></svg><div><b>Session at 90%</b>Resets in 46m.</div></div></div></div>
+
+<div class="v" id="tile" data-field="62"><svg style="position:absolute;left:187px;top:62px;width:66px;height:66px"><use href="#app"/></svg><img src="pill_green.png" style="position:absolute;left:50px;top:156px;width:340px;filter:drop-shadow(0 12px 18px #000000b3)"></div>
+
+<div class="v" id="marquee" data-field="78"><div class="split" style="inset:0 84px"><div class="copy"><h1 style="font-size:60px">Claude Usage Tracker</h1><img src="pill_green.png" style="margin-top:36px;width:440px;filter:drop-shadow(0 14px 22px #000000b3)"></div>
+  <div class="win" style="--k:1.04"><div class="col"><div class="toast tall"><small><svg><use href="#app"/></svg>Claude Usage Tracker</small><div><b>This week at 75%</b>Resets in 3d 6h.</div></div><img src="panel_open.png"></div><img class="side" src="drawer.png"></div></div></div>
+
+<div class="v" id="share" data-field="62"><div class="split" style="inset:0 60px"><div class="copy"><h1 style="font-size:64px">See how much Claude you have left</h1><p>Free widget for Windows</p></div>
+  <div class="win"><img src="panel.png" width="480"></div></div></div>
+
+<template id="desktop"><canvas></canvas><div class="halo"></div><div class="editor">
+  <div class="title">invoice.ts &nbsp;·&nbsp; shop<i><u></u><u></u><u></u></i></div>
+  <div class="tree"><div class="d">src</div><div>cart.ts</div><div>customer.ts</div><div class="on">invoice.ts</div><div>mail.ts</div><div class="d">tests</div><div>cart.test.ts</div><div>invoice.test.ts</div><div class="d">package.json</div></div>
+<pre><s> 1</s>  <b>import</b> { daysBetween } <b>from</b> <i>'./dates'</i>
+<s> 2</s>
+<s> 3</s>  <b>const</b> FEE_PER_DAY = <em>0.5</em>
+<s> 4</s>
+<s> 5</s>  <b>export function</b> lateFee(invoice: Invoice, today: Date) {
+<s> 6</s>    <b>const</b> late = daysBetween(invoice.due, today)
+<s> 7</s>    <b>if</b> (invoice.paid || late &lt;= <em>0</em>) <b>return</b> <em>0</em>
+<s> 8</s>
+<s> 9</s>    <b>return</b> Math.min(late * FEE_PER_DAY, invoice.total * <em>0.1</em>)
+<s>10</s>  }</pre>
+<pre class="term"><s>&gt;</s> claude <i>"add a test for late fees"</i>
+<s>  Reading src/invoice.ts
+  Writing tests/invoice.test.ts</s>
+  4 tests passed</pre></div>
+  <img class="pill" src="pill_green.png">
+  <div class="taskbar">
+    <span><svg viewBox="0 0 24 24"><g fill="#e08a6a" stroke="none"><circle cx="6" cy="6" r="2.4"/><circle cx="12" cy="6" r="2.4"/><circle cx="18" cy="6" r="2.4"/><circle cx="6" cy="12" r="2.4"/><circle cx="12" cy="12" r="2.4"/><circle cx="18" cy="12" r="2.4"/><circle cx="6" cy="18" r="2.4"/><circle cx="12" cy="18" r="2.4"/><circle cx="18" cy="18" r="2.4"/></g></svg></span>
+    <span><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg></span>
+    <span><svg viewBox="0 0 24 24"><path d="M3 7.5A2.5 2.5 0 0 1 5.500 5H9l2.500 2.500h7A2.500 2.500 0 0 1 21 10v7a2.500 2.500 0 0 1-2.500 2.500h-13A2.500 2.500 0 0 1 3 17z"/></svg></span>
+    <span><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5 5.500 5 12.500 0 18M12 3c-5 5.500-5 12.500 0 18"/></svg></span>
+    <span class="on"><svg viewBox="0 0 24 24"><path d="m8 7-5 5 5 5M16 7l5 5-5 5M13.500 5l-3 14"/></svg></span>
+    <span><svg viewBox="0 0 24 24"><rect x="3" y="4.500" width="18" height="15" rx="2.500"/><path d="m7 9.500 3 2.500-3 2.500M12.500 15H16"/></svg></span>
+    <div class="tray"><svg viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></svg><img src="tray.png"><svg viewBox="0 0 24 24"><path d="M3 9.500a13 13 0 0 1 18 0M6.500 13.500a8 8 0 0 1 11 0"/><circle cx="12" cy="18" r="1.300" fill="#d3cfc6"/></svg><svg viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM15.500 9a4.500 4.500 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/></svg><span>2:19 PM<br>Thu</span></div>
+  </div></template>
+
+<script>
+  // The website's hero skyline, standing still
+  var GREEN = [111, 207, 151], AMBER = [242, 184, 75], RED = [244, 124, 108];
+  var ease = function (t) { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
+  function skyline(canvas, W, H, kind) {
+    var scale = devicePixelRatio, c = canvas.getContext("2d"), alerts = kind === "alerts", pct = alerts ? 96 : +kind, step = W < 600 ? 9 : 13, wide = step * 5 / 13;
+    canvas.width = W * scale; canvas.height = H * scale; canvas.style.width = W + "px"; canvas.style.height = H + "px"; c.scale(scale, scale);
+    for (var x = (W % step) / 2, i = 0; x < W; x += step, i++) {
+      var u = x / W, own = 1 + .16 * ((Math.abs(Math.sin(i * 12.9898) * 43758.5453) % 1) - .5), wave = 1 + .13 * Math.sin(u * 8.5 - 1.1) + .07 * Math.sin(u * 21);
+      var h = H * Math.min(.96, .02 + (alerts ? .1 + .66 * Math.pow(u, 1.25) : .08 + .84 * Math.pow(ease((u - .1) / .85), 1.3)) * wave * own * pct / 100), top = H - h;
+      var rgb = (alerts ? (u < .36 ? GREEN : u < .68 ? AMBER : RED) : pct >= 75 ? AMBER : GREEN).join(), s = .35 + .65 * Math.min(1, u * 1.2);
+      var g = c.createLinearGradient(0, top, 0, top + Math.min(h, H * .62));
+      g.addColorStop(0, "rgba(" + rgb + "," + .62 * s + ")"); g.addColorStop(.25, "rgba(" + rgb + "," + .24 * s + ")"); g.addColorStop(1, "rgba(" + rgb + ",0)");
+      c.fillStyle = g; c.beginPath(); c.roundRect(x, top, wide, h + wide, wide / 2); c.fill();
+      c.fillStyle = "rgba(" + rgb + "," + s + ")"; c.beginPath(); c.roundRect(x, top, wide, wide * 1.8, wide / 2); c.fill();
+    }
+  }
+  var q = new URLSearchParams(location.search), view = document.getElementById(q.get("view"));
+  view.style.cssText = "display:block;width:" + q.get("w") + "px;height:" + q.get("h") + "px";
+  view.querySelectorAll(".screen").forEach(function (s) {
+    s.append(document.getElementById("desktop").content.cloneNode(true));
+    skyline(s.querySelector("canvas"), s.clientWidth, s.clientHeight, "62");
+  });
+  if (view.dataset.field) skyline(view.insertBefore(document.createElement("canvas"), view.firstChild), +q.get("w"), +q.get("h"), view.dataset.field);
+</script>

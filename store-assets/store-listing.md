@@ -28,7 +28,7 @@ Windows 10 and 11 only. The source code is on GitHub. Not affiliated with Anthro
 
 | Field | File |
 |---|---|
-| Screenshots, in this order | `screenshot-1-overview.png`, `screenshot-2-insights.png`, `screenshot-3-pill.png`, `screenshot-4-setup.png` |
+| Screenshots, in this order | `screenshot-1-overview.png`, `screenshot-2-insights.png`, `screenshot-3-action.png`, `screenshot-4-setup.png`, `screenshot-5-alerts.png` |
 | Small promo tile | `promo-small-440x280.png` |
 | Marquee promo tile | `promo-marquee-1400x560.png` |
 

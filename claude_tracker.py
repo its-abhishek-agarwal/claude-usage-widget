@@ -217,6 +217,7 @@ class App:
         while True:
             self.scan.wait()
             self.scanning = True
+            self.ui(self.render)                    # the first scan can take a while
             try:
                 self.usage.scan_claude_code(insights.claude_code_logs(), utcnow())
             except Exception:

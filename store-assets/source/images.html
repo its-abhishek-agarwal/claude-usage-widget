@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<!-- One picture per ?view=. Rendered by ../render.py. The widget pictures are real captures of `run.bat --demo`. -->
+<meta charset="utf-8">
+<style>
+  @font-face { font-family: SG; src: url(schibsted-grotesk.woff2); font-weight: 400 900; }
+  * { box-sizing: border-box; margin: 0; }
+  body { font: 500 27px/1.4 SG; color: #17232e; overflow: hidden; }
+  .v { display: none; position: relative; width: 100vw; height: 100vh; background: #cfe0ea url(desktop.jpg) center bottom / cover; }
+  h1 { font-size: 66px; font-weight: 750; line-height: 1.02; letter-spacing: -.035em; text-wrap: balance; }
+  p { margin-top: 22px; text-wrap: pretty; }
+  .copy { position: absolute; left: 64px; top: 72px; width: 530px; }
+  .win { position: absolute; right: 48px; bottom: 60px; display: flex; align-items: flex-end; gap: 10px; filter: drop-shadow(0 20px 34px #17232e66); }
+  .bar { position: absolute; inset: auto 0 0; height: 38px; background: #eef4f8d9; }
+  .pills { position: absolute; left: 64px; right: 64px; top: 330px; display: grid; gap: 34px; justify-items: start; }
+  .pills div { display: flex; align-items: center; gap: 40px; font-weight: 600; font-size: 30px; }
+  .pills img { height: 88px; filter: drop-shadow(0 10px 18px #17232e59); }
+  .plain { background: #e4ecf1; }
+  ol { position: absolute; left: 64px; right: 64px; top: 300px; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 48px; counter-reset: n; }
+  li { counter-increment: n; font-size: 26px; line-height: 1.35; }
+  li::before { content: counter(n); display: block; font-size: 92px; font-weight: 750; line-height: 1; letter-spacing: -.04em; margin-bottom: 18px; }
+  li b { display: block; font-size: 31px; line-height: 1.15; margin-bottom: 10px; }
+  .foot { position: absolute; left: 64px; right: 64px; bottom: 60px; padding-top: 26px; border-top: 2px solid #b9c8d2; }
+</style>
+<div class="v" id="overview"><div class="copy"><h1>See how much Claude you have left</h1><p>Your limits, resets and credits on the Windows desktop. No tab to open.</p></div>
+  <div class="win"><img src="panel.png" width="480"></div><div class="bar"></div></div>
+<div class="v" id="insights"><div class="copy" style="width:440px"><h1 style="font-size:58px">Know if you'll run out before the reset</h1><p>Weekly pace, usage per day, and Claude Code tokens by model.</p></div>
+  <div class="win" style="right:36px"><img src="panel_open.png" width="386"><img src="drawer.png" width="322"></div><div class="bar"></div></div>
+<div class="v" id="pill"><div class="copy" style="width:900px"><h1>Always in view, never in the way</h1></div>
+  <div class="pills"><div><img src="pill_green.png">Plenty left</div><div><img src="pill_amber.png">Alert at 75%</div><div><img src="pill_red.png">Alert again at 90%</div></div></div>
+<div class="v plain" id="setup"><div class="copy" style="width:1100px"><h1>Two downloads, two minutes</h1></div>
+  <ol><li><b>Add this extension</b>It passes your Claude sign-in to the widget on the same PC.</li><li><b>Download the widget</b>Use the button in the extension. No administrator rights needed.</li><li><b>Open claude.ai once</b>The widget connects by itself and starts with Windows.</li></ol>
+  <p class="foot">Your sign-in is stored encrypted on your PC. Nothing is sent to the developer.</p></div>
+<div class="v" id="tile"><img src="pill_green.png" style="position:absolute;left:45px;top:93px;width:350px;filter:drop-shadow(0 10px 16px #17232e66)"></div>
+<div class="v" id="marquee"><img src="pill_green.png" style="position:absolute;left:90px;top:150px;width:520px;filter:drop-shadow(0 14px 22px #17232e59)"><div class="win" style="right:80px;bottom:-190px"><img src="panel_open.png" width="400"><img src="drawer.png" width="334"></div></div>
+<div class="v" id="share"><div class="copy" style="left:56px;top:56px;width:560px"><h1 style="font-size:68px">See how much Claude you have left</h1><p>Free widget for Windows</p></div>
+  <div class="win" style="right:52px;bottom:50px"><img src="panel.png" width="474"></div></div>
+<script>document.getElementById(new URLSearchParams(location.search).get("view")).style.display = "block"</script>

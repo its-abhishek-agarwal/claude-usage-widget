@@ -223,14 +223,15 @@ def clock(dt: datetime | None, now: datetime) -> str:
     return f"{lt:%b} {lt.day}, {text}"
 
 
-def pill_view(snap: Snapshot, now: datetime) -> tuple:
-    """(text, percent). Session normally; a nearly full weekly limit takes over."""
+def pill_view(snap: Snapshot, now: datetime, choice: str = "auto") -> tuple:
+    """(text, percent). `choice` is session, week or auto.
+    Auto: the session normally; a nearly full weekly limit takes over."""
     limits = snap.limits()
     if not limits:
         return "No usage yet", 0.0
-    show = limits[0]
+    show = next((l for l in limits if l.key == choice), limits[0])
     worst = max(limits, key=lambda l: l.pct)
-    if worst.pct >= snap.critical and worst.pct > show.pct:
+    if choice == "auto" and worst.pct >= snap.critical and worst.pct > show.pct:
         show = worst
     name = "" if show.key == "session" else ("Week " if show.key == "week" else show.label + " ")
     left = time_until(show.resets_at, now)

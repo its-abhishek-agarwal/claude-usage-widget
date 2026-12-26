@@ -1,4 +1,4 @@
-import json, sqlite3, sys, tempfile, threading, unittest, urllib.error, urllib.request
+import json, os, sqlite3, sys, tempfile, threading, time, unittest, urllib.error, urllib.request
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import tracker_install as install, tracker_server as server, tracker_store as store
@@ -38,6 +38,27 @@ class Store(unittest.TestCase):
         db.commit(); db.close()
         self.assertEqual(store.firefox_login(prof.parent), ("real", ORG))
         self.assertEqual(store.firefox_login(Path(self.dir.name) / "none"), ("", ""))
+
+class Unpacked(unittest.TestCase):
+    def test_only_dead_folders_are_removed(self):
+        from unittest import mock
+        with tempfile.TemporaryDirectory() as tmp:
+            names = ("_MEI1", "_MEI2", "_MEI3", "_MEI4", "dead_MEI5", "other")
+            dead, running, starting, own, half_removed, other = [Path(tmp) / n for n in names]
+            for d in (dead, running, starting, own, half_removed, other):
+                d.mkdir(); (d / "a.dll").write_text("x")
+                if d != starting:
+                    os.utime(d, (time.time() - 9999,) * 2)
+            with open(running / "a.dll"), mock.patch.object(install, "UNPACK_DIR", Path(tmp)), \
+                    mock.patch.object(sys, "_MEIPASS", str(own), create=True):
+                install.remove_dead_unpacked()
+            self.assertEqual({d.name for d in Path(tmp).iterdir()}, {"_MEI2", "_MEI3", "_MEI4", "other"})
+            self.assertTrue((running / "a.dll").exists())
+
+    def test_exe_unpacks_where_the_cleanup_looks(self):
+        spec = Path(install.__file__).with_name("ClaudeTracker.spec").read_text("utf-8")
+        inside = install.UNPACK_DIR.relative_to(install.LOCALAPPDATA)
+        self.assertIn(rf"runtime_tmpdir=r'%LOCALAPPDATA%\{inside}'", spec)
 
 class App:
     def __init__(self): self.calls = []
@@ -93,6 +114,9 @@ class Server(unittest.TestCase):
     def test_control_needs_header(self):
         self.assertEqual(self.call("/quit", {})[0], 403)
         self.assertEqual(self.call("/show", {}, X_Claude_Tracker="1")[0], 200)
+        end = time.time() + 5                       # the server answers first, then acts
+        while not self.app.calls and time.time() < end:
+            time.sleep(0.01)
         self.assertEqual(self.app.calls, [("show",)])
 
     def test_install_client_talks_to_server(self):

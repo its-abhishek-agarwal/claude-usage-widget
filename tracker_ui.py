@@ -52,6 +52,7 @@ class View:
     etas: dict = field(default_factory=dict)    # limit key -> time it fills up
     status: str = ""
     stale: bool = False
+    pill: str = "auto"                  # limit on the pill: auto | session | week
     insights: insights.Insights | None = None       # only while the drawer is open
 
 
@@ -252,7 +253,7 @@ class Pill(_Window):
 
     def render(self, v: View):
         if v.state == "ok":
-            text, pct = core.pill_view(v.snap, v.now)
+            text, pct = core.pill_view(v.snap, v.now, v.pill)
         else:
             text, pct = ("Connect account" if v.state == "login" else "Loading\u2026"), 0.0
         color = level_color(pct, v.snap)

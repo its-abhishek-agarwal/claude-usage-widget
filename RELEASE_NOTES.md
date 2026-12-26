@@ -1,3 +1,13 @@
+**Fixed in 2.0.1**
+- The widget could get stuck on old numbers, and refresh did nothing, after Windows or a cleanup tool emptied the Temp folder. It no longer keeps its files there
+- Updating could fail without a message on a slow or busy PC
+
+**New in 2.0.1**
+- Choose what the pill shows: in the tray menu, **Show on the pill** has Automatic, Session limit and Weekly limit. Automatic shows the session and switches to the weekly limit when that is 90% full
+- Refresh now shows that it is checking
+
+---
+
 Version 2 is a rewrite of the widget.
 
 **New**

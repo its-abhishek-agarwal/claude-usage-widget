@@ -37,9 +37,12 @@ HOST_KEYS   = [rf"Software\{b}\NativeMessagingHosts\{HOST_NAME}" for b in (
 LOCALAPPDATA = Path(os.environ.get("LOCALAPPDATA") or Path.home() / "AppData" / "Local")
 INSTALL_DIR  = LOCALAPPDATA / "Programs" / "ClaudeTracker"
 OLD_INSTALL  = Path(os.environ.get("ProgramFiles", r"C:\Program Files")) / "ClaudeTracker"   # v1
+UNPACK_DIR   = INSTALL_DIR / "run"            # same as runtime_tmpdir in ClaudeTracker.spec
 DATA_DIR     = Path(os.environ.get("APPDATA") or Path.home() / "AppData" / "Roaming") / "ClaudeTracker"
 
 FROZEN    = bool(getattr(sys, "frozen", False))
+if FROZEN:      # stays open while this copy runs, see remove_dead_unpacked
+    _in_use = open(Path(sys._MEIPASS) / "in-use", "w")
 NO_WINDOW = 0x08000000
 BREAKAWAY = 0x01000000      # outlive the browser's process group
 
@@ -94,7 +97,8 @@ def _stop_running_copy():
     for pid in (os.getpid(), os.getppid()):       # a one-file exe is two processes
         cmd += ["/FI", f"PID ne {pid}"]
     try:
-        subprocess.run(cmd, creationflags=NO_WINDOW, timeout=10,
+        # Usually instant, but took over 20 seconds on a busy PC.
+        subprocess.run(cmd, creationflags=NO_WINDOW, timeout=60,
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL)
     except (OSError, subprocess.SubprocessError):
         pass
@@ -129,6 +133,22 @@ def self_install() -> bool:
     except OSError as exc:
         log.error("Install failed, running from the current folder: %s", exc)
         return False
+
+
+def remove_dead_unpacked():
+    """Remove files unpacked by copies that were killed, for example when Windows shut down.
+    Windows refuses to rename a folder with an open file in it, and every running copy
+    keeps "in-use" open. Loaded DLLs alone do not prevent it."""
+    own = Path(getattr(sys, "_MEIPASS", ""))
+    for folder in UNPACK_DIR.glob("*_MEI*"):
+        try:
+            if folder == own or time.time() - folder.stat().st_mtime < 3600:    # may be starting
+                continue
+            if not folder.name.startswith("dead"):
+                folder = folder.rename(folder.with_name("dead" + folder.name))
+            shutil.rmtree(folder, ignore_errors=True)
+        except OSError:
+            pass
 
 
 def create_shortcuts(target: Path):

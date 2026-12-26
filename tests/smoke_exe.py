@@ -42,6 +42,7 @@ exe, installed = Path(sys.argv[1]).resolve(), install.INSTALL_DIR / install.EXE_
 subprocess.Popen([str(exe)])
 wait("widget answers", lambda: isinstance(status(), dict))
 wait("runs from the user's Programs folder", installed.exists)
+wait("unpacks outside Temp", lambda: any(install.UNPACK_DIR.glob("_MEI*/certifi/cacert.pem")))
 wait("starts with Windows", lambda: str(installed) in run_value())
 wait("asks for an account", lambda: status()["auth"] is False)
 wait("refuses web pages", lambda: status("https://example.com") == 403)

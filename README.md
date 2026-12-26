@@ -7,6 +7,7 @@ A floating Windows desktop widget that shows your Claude.ai usage limits in real
 ## What it does
 
 - Floating pill with your session usage and the time until it resets. Drag it anywhere, it remembers the spot
+- The pill switches to your weekly limit when that is 90% full. Prefer one limit all the time? Choose it in the tray menu under **Show on the pill**
 - Click it for details: session, week (split by Claude Code, chats and so on), any extra weekly limits, and extra credits with balance
 - Warns you at 75% and 90%, and tells you when you will hit a limit at your current pace
 - Insights drawer: weekly pace, how much of the weekly limit you used each day, and Claude Code tokens per day and model on this PC

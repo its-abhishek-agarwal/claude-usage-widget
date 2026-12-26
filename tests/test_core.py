@@ -87,7 +87,12 @@ class Limits(unittest.TestCase):
         no_session = raw(five_hour=None, limits=[])
         self.assertEqual(core.pill_view(core.parse_usage(no_session), NOW), ("Week 56% \u00b7 5d 0h", 56.0))
         full = raw(seven_day={"utilization": 96, "resets_at": iso(days=2)})
-        self.assertEqual(core.pill_view(core.parse_usage(full), NOW)[0], "Week 96% \u00b7 2d 0h")
+        full = core.parse_usage(full)
+        self.assertEqual(core.pill_view(full, NOW)[0], "Week 96% \u00b7 2d 0h")
+        self.assertEqual(core.pill_view(full, NOW, "session"), ("27% \u00b7 2h 0m", 27.0))
+        self.assertEqual(core.pill_view(core.parse_usage(raw()), NOW, "week")[0], "Week 56% \u00b7 5d 0h")
+        # The chosen limit is missing: show what there is
+        self.assertEqual(core.pill_view(core.parse_usage(no_session), NOW, "session")[1], 56.0)
 
 class Time(unittest.TestCase):
     def test_z_suffix_and_junk(self):

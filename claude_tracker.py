@@ -40,7 +40,7 @@ import tracker_server as server
 import tracker_store as store
 import tracker_ui as ui
 
-VERSION   = "2.0.0"
+VERSION   = "2.0.1"
 API       = "https://claude.ai/api/organizations"
 USAGE_URL = "https://claude.ai/settings/usage"
 STORE_URL = "https://chromewebstore.google.com/detail/claude-usage-tracker/" + install.STORE_ID
@@ -107,6 +107,7 @@ class App:
         self.samples: deque = deque(maxlen=720)     # (time, session percent)
         self.updated: datetime | None = None
         self.error   = ""
+        self.checking = False                       # the user asked for a refresh
         self.login_bad = not (self.key and self.org)
         self.tray = None
         self._setup_win = None
@@ -144,6 +145,7 @@ class App:
     def _register(self):
         install.set_startup(self.cfg.get("autostart", True))
         install.register_native_host(self.cfg.get("extension_id", ""))
+        install.remove_dead_unpacked()
 
     # ── UI thread plumbing ───────────────────────────────────────────────────
 
@@ -186,12 +188,15 @@ class App:
             snap, orgs = self.snap, self.orgs
             v = ui.View(now, "login" if self.login_bad else "ok" if snap else "loading",
                         snap or core.Snapshot(), [core.plan_label(o) for o in orgs],
-                        next((i for i, o in enumerate(orgs) if o["uuid"] == self.org), 0))
+                        next((i for i, o in enumerate(orgs) if o["uuid"] == self.org), 0),
+                        pill=self.cfg.get("pill_limit", "auto"))
             for lim in (snap.session, snap.week) if snap else ():
                 eta = core.projected_limit(lim, list(self.samples), now) if lim else None
                 if eta:
                     v.etas[lim.key] = eta
-            if self.login_bad:
+            if self.checking:
+                v.status = "Checking\u2026"
+            elif self.login_bad:
                 v.status = "Not connected"
             elif self.error:
                 v.stale = True
@@ -231,7 +236,7 @@ class App:
         self.pill.render(v)
         self.panel.render(v)
         if self.tray:
-            text, pct = core.pill_view(v.snap, v.now)
+            text, pct = core.pill_view(v.snap, v.now, v.pill)
             ok = v.state == "ok"
             self.tray.icon = ui.tray_image(pct if ok else None, ui.level_color(pct, v.snap))
             self.tray.title = f"Claude: {text}" if ok else "Claude: not connected"
@@ -286,6 +291,8 @@ class App:
     # ── Polling ──────────────────────────────────────────────────────────────
 
     def refresh(self):
+        self.checking = True
+        self.render()
         self.wake.set()
 
     def _poll(self):
@@ -305,6 +312,9 @@ class App:
                             orgs_at, orgs_key = time.monotonic(), key
                 else:
                     self._expired(None)
+            if self.checking:
+                self.checking = False
+                self.ui(self.render)
             time.sleep(MIN_GAP)
             self.wake.wait(max(0, delay - MIN_GAP))
 
@@ -320,9 +330,13 @@ class App:
             self._fail("Claude is limiting requests" if code == 429 else f"claude.ai error {code}")
             wait = exc.response.headers.get("Retry-After", "")
             return min(1800, max(POLL_SECONDS, int(wait))) if wait.isdigit() else POLL_SECONDS * (3 if code == 429 else 1)
-        except (requests.RequestException, ValueError, OSError) as exc:
+        except (requests.RequestException, ValueError) as exc:
             log.warning("Usage request failed: %s", type(exc).__name__)
             self._fail("Offline")
+            return RETRY_SECONDS
+        except OSError as exc:                  # the widget's own files, not the network
+            log.error("Usage request failed: %s", exc)
+            self._fail("Restart the widget")
             return RETRY_SECONDS
         with self.lock:
             if (key, org) != (self.key, self.org):      # account changed while waiting
@@ -466,16 +480,28 @@ class App:
         if self.tray:
             self.tray.update_menu()
 
+    def _set_pill_limit(self, value: str):
+        self.cfg.set(pill_limit=value)
+        self.render()
+        self.tray.update_menu()
+
     def _run_tray(self):
         on_ui = lambda fn: (lambda icon, item: self.ui(fn))
         option = lambda text, name: pystray.MenuItem(
             text, lambda icon, item: self._set_option(name), checked=lambda item: self.cfg.get(name, True))
+        limit = lambda text, value: pystray.MenuItem(
+            text, lambda icon, item: self.ui(self._set_pill_limit, value),
+            checked=lambda item: self.cfg.get("pill_limit", "auto") == value, radio=True)
         self.tray = pystray.Icon("claude_tracker", ui.tray_image(None, ui.GREEN), install.APP_NAME, pystray.Menu(
             pystray.MenuItem("Show / hide widget", on_ui(self.toggle), default=True),
             pystray.MenuItem("Open details", on_ui(self.open_panel)),
             pystray.MenuItem("Refresh now", on_ui(self.refresh)),
             pystray.MenuItem("Connect account\u2026", on_ui(self.setup)),
             pystray.Menu.SEPARATOR,
+            pystray.MenuItem("Show on the pill", pystray.Menu(
+                limit("Automatic (weekly when nearly full)", "auto"),
+                limit("Session limit", "session"),
+                limit("Weekly limit", "week"))),
             option("Limit alerts", "alerts"),
             option("Start with Windows", "autostart"),
             pystray.Menu.SEPARATOR,

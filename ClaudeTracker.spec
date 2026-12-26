@@ -23,4 +23,6 @@ pyz = PYZ(a.pure)
 exe = EXE(pyz, a.scripts, a.binaries, a.datas, [],
           name='ClaudeTracker', icon='icon.ico', version=version,
           console=False,
+          # Not in Temp: cleanup tools empty it while the widget runs, and every request then fails.
+          runtime_tmpdir=r'%LOCALAPPDATA%\Programs\ClaudeTracker\run',
           upx=False)        # UPX-packed files trigger antivirus and can corrupt DLLs

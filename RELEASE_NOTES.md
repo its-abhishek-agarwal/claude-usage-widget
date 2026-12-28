@@ -1,3 +1,8 @@
+**New in 2.0.4**
+- Links to support the project, under Extra credits
+
+---
+
 **Changed in 2.0.3**
 - The box with a day's details no longer flickers
 - The Insights drawer shows your daily average and the 7-day Claude Code total next to today's numbers

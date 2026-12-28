@@ -305,7 +305,7 @@ class Pill(_Window):
 
 class Panel(_Window):
     def __init__(self, root, s, actions: dict):
-        """actions: refresh, minimize, hide, connect, open_usage, insights, select(index)"""
+        """actions: refresh, minimize, hide, connect, open_usage, kofi, razorpay, insights, select(index)"""
         super().__init__(root, s)
         self.do = actions
         self.drawer = Drawer(root, s)
@@ -344,6 +344,7 @@ class Panel(_Window):
                 self.text(M + 12, y + 24, "No usage yet", 12, FG2, "w")
                 y += 56
             y = self._credits_card(v, y, shapes)
+            y = self._donate_card(y, shapes)
 
         self._status = v.status
         self._status_id = self.text(14, y + 10, v.status, 11, AMBER if v.stale else FG2, "w")
@@ -501,6 +502,17 @@ class Panel(_Window):
             y += 6
         shapes.insert(0, ("card", M, top, W - 2 * M, y - top))
         return y + 8
+
+    def _donate_card(self, y, shapes) -> float:
+        M, W = 10, PANEL_W
+        x, right = M + 12, W - M - 12
+        shapes.append(("card", M, y, W - 2 * M, 34))
+        self.runs(x, y + 9, [("Loved it ", FONT, FG2), ("\u2764", "Segoe UI Symbol", RED)], 12)
+        kofi = self.text(right, y + 9, "Ko-fi", 12, ACCENT, "ne", BOLD)
+        self._clickable(kofi, "Donate on Ko-fi", self.do["kofi"], ACCENT)
+        razorpay = self.text(right - self.measure("Ko-fi", 12, BOLD) - 18, y + 9, "Razorpay", 12, ACCENT, "ne", BOLD)
+        self._clickable(razorpay, "Donate with Razorpay", self.do["razorpay"], ACCENT)
+        return y + 42
 
     def _connect_card(self, y, shapes) -> float:
         M, W = 10, PANEL_W

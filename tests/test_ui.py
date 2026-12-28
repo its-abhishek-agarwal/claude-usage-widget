@@ -66,6 +66,27 @@ class Drawn(unittest.TestCase):
         self.assertEqual(ui.Drawer._code_rows(2_000_000, 1234, [("Opus 5.6", 1_990_000), ("Haiku 4.5", 10_000)]), [
             ("Tokens", "2M"), ("Replies", "1,234"), ("Opus 5.6", "2M \u00b7 100%"), ("Haiku 4.5", "10K \u00b7 <1%")])
 
+    def test_donate_links(self):
+        clicked = []
+        actions = {n: (lambda n=n: clicked.append(n)) for n in
+                   ("refresh", "minimize", "hide", "connect", "open_usage", "kofi", "razorpay", "insights", "select")}
+        panel = ui.Panel(self.root, 1.25, actions)
+        panel.render(ui.View(datetime.now(timezone.utc), "ok"))
+        panel.move(200, 200)
+        panel.win.deiconify()
+        self.wait(.1)
+        cv = panel.cv
+        for text, name in (("Ko-fi", "kofi"), ("Razorpay", "razorpay")):
+            item = next(i for i in cv.find_all() if cv.type(i) == "text" and cv.itemcget(i, "text") == text)
+            x0, y0, x1, y1 = cv.bbox(item)
+            at = dict(x=(x0 + x1) // 2, y=(y0 + y1) // 2)
+            cv.event_generate("<Motion>", **at)
+            cv.event_generate("<ButtonPress-1>", **at)
+            cv.event_generate("<ButtonRelease-1>", **at)
+            self.root.update()
+            self.assertEqual(clicked[-1:], [name])
+        panel.hide()
+
     def test_today_and_total_fit_on_one_line(self):
         day = datetime.now().date()
         for scale in (1.0, 1.25, 1.5):

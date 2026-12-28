@@ -40,10 +40,12 @@ import tracker_server as server
 import tracker_store as store
 import tracker_ui as ui
 
-VERSION   = "2.0.3"
+VERSION   = "2.0.4"
 API       = "https://claude.ai/api/organizations"
 USAGE_URL = "https://claude.ai/settings/usage"
 STORE_URL = "https://chromewebstore.google.com/detail/claude-usage-tracker/" + install.STORE_ID
+KOFI_URL     = "https://ko-fi.com/hiabhishek"
+RAZORPAY_URL = "https://claude-usage-limit-tracker.vercel.app/checkout.html"
 
 POLL_SECONDS  = 120
 RETRY_SECONDS = 30          # after a network error
@@ -137,6 +139,7 @@ class App:
         self.panel = ui.Panel(self.root, self.S, {
             "refresh": self.refresh, "minimize": self.show_pill, "hide": self.hide,
             "connect": self.setup, "open_usage": lambda: webbrowser.open(USAGE_URL),
+            "kofi": lambda: webbrowser.open(KOFI_URL), "razorpay": lambda: webbrowser.open(RAZORPAY_URL),
             "insights": self.toggle_insights, "select": self.select_org})
         self.panel.drawer.opened = bool(self.cfg.get("insights", False))
         self.render()

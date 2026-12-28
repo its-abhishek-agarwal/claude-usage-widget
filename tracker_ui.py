@@ -255,7 +255,7 @@ class Pill(_Window):
         if v.state == "ok":
             text, pct = core.pill_view(v.snap, v.now, v.pill)
         else:
-            text, pct = ("Connect account" if v.state == "login" else "Loading\u2026"), 0.0
+            text, pct = ("Connect account" if v.state == "login" else v.status or "Loading\u2026"), 0.0
         color = level_color(pct, v.snap)
         text_w = self.measure(text, 12, BOLD)
         x = self.BAR_X + self.BAR_W + 9 if v.state == "ok" else 14
@@ -332,7 +332,8 @@ class Panel(_Window):
             y = self._connect_card(y, shapes)
         elif v.state == "loading":
             shapes.append(("card", M, y, W - 2 * M, 60))
-            self.text(W / 2, y + 30, "Loading your usage\u2026", 12, FG2, "center")
+            self.text(W / 2, y + 30, "Can't get your usage right now. Trying again." if v.stale else
+                      "Loading your usage\u2026", 12, FG2, "center")
             y += 68
         else:
             limits = v.snap.limits()
@@ -376,6 +377,8 @@ class Panel(_Window):
         keep_on_top(self.win)
         if self.drawer.visible:
             keep_on_top(self.drawer.win, below=self.win)
+            if self.drawer.tip.visible:
+                keep_on_top(self.drawer.tip.win)
 
     def _down(self, e):
         self._drag = (e.x_root - self.win.winfo_x(), e.y_root - self.win.winfo_y())
@@ -516,12 +519,50 @@ class Panel(_Window):
 
 # ── Insights drawer ──────────────────────────────────────────────────────────
 
+class Tip(_Window):
+    """Details of one bar, floating above its column so the mouse never touches it."""
+    PAD = 11
+
+    def __init__(self, root, s):
+        super().__init__(root, s)
+        self.bar = None             # the bar it belongs to
+
+    def show_at(self, bar, title: str, rows: list, cx: int, top: int, bottom: int):
+        """rows: (label, value). cx, top, bottom: the column of the bar on the screen."""
+        self.bar = bar
+        self.cv.delete("all")
+        P, gap = self.PAD, 16
+        w = 2 * P + max([self.measure(title, 12, BOLD)] + [
+            self.measure(a) + (gap + self.measure(b, family=BOLD) if b else 0) for a, b in rows])
+        self.text(P, 8, title, 12, FG, family=BOLD)
+        y = 28
+        for label, value in rows:
+            self.text(P, y, label, 11, FG2)
+            self.text(w - P, y, value, 11, FG, "ne", BOLD)
+            y += 17
+        p = Paint(w, y + 6, self.S, 10)
+        p.rrect(0, 0, w, y + 6, 10, TRACK, DIVIDER)
+        self.photo = ImageTk.PhotoImage(p.keyed(), master=self.win)
+        self.cv.tag_lower(self.cv.create_image(0, 0, anchor="nw", image=self.photo))
+        self.w, self.h = p.size
+        left, area_top, right, _ = work_area(cx, top)
+        x = max(left, min(cx - self.w // 2, right - self.w))
+        above = top - self.h - self.px(6)
+        self.win.geometry(f"{self.w}x{self.h}+{x}+{above if above >= area_top else bottom + self.px(6)}")
+        self.show()
+
+    def hide(self):
+        self.bar = None
+        super().hide()
+
+
 class Drawer(_Window):
     """Slides out of the panel's right side."""
     SECONDS = 0.18
 
     def __init__(self, root, s):
         super().__init__(root, s)
+        self.tip = Tip(root, s)
         self.opened = False
         self.shifted = 0            # how far the panel moved left to make room
         self.moving = False
@@ -538,6 +579,10 @@ class Drawer(_Window):
             top = max(area[1], min(y, area[3] - self.h))
         self.cv.place(x=width - self.w, y=0, width=self.w, height=self.h)
         self.win.geometry(f"{width}x{self.h}+{x + w + self.px(GAP)}+{top}")
+
+    def hide(self):
+        self.tip.hide()
+        super().hide()
 
     def follow(self, panel: tuple):
         if self.visible and not self.moving:
@@ -561,6 +606,7 @@ class Drawer(_Window):
 
     def slide(self, panel: Panel):
         """Move to the state in `opened`. Draw both windows before: drawing takes longer than the slide."""
+        self.tip.hide()
         x, y, w, h = panel.rect()
         if self.opened:
             left, _, right, _ = work_area(x + w // 2, y + h // 2)
@@ -603,11 +649,14 @@ class Drawer(_Window):
 
         y = self._pace_card(i, v, y, shapes)
         known = [u for _, u in i.days if u is not None]
-        y = self._chart(y, shapes, "Weekly limit used per day", i.days, lambda u: f"{u:.0f}%", "",
+        average = sum(known) / len(known) if known else 0
+        y = self._chart(y, shapes, "Weekly limit used per day", i.days, lambda u: f"{u:.0f}%",
+                        lambda d, u: self._week_rows(u, average), "",
                         "" if any(known) else "Fills in while the widget runs")
         if i.code_days:
             y = self._chart(y, shapes, "Claude Code on this PC", i.code_days,
-                            lambda n: insights.short_number(n) + " tokens", self._models(i.code_models))
+                            lambda n: insights.short_number(n) + " tokens",
+                            lambda d, n: self._code_rows(n, *i.code_detail.get(d, (0, []))), self._models(i.code_models))
         elif i.scanning:
             shapes.append(("card", M, y, W - 2 * M, 40))
             self.text(M + 12, y + 20, "Reading Claude Code logs\u2026", 11, FG2, "w")
@@ -619,6 +668,22 @@ class Drawer(_Window):
     def _models(models) -> list:
         total = sum(t for _, t in models)
         return [(name, f"{100 * t / total:.0f}%") for name, t in models[:3] if t / total >= .005]
+
+    @staticmethod
+    def _week_rows(used, average) -> list:
+        if used is None:
+            return [("Not recorded, the widget was not running", "")]
+        return [("Of the weekly limit", f"{used:.0f}%"), ("Your daily average", f"{average:.0f}%")]
+
+    @staticmethod
+    def _code_rows(tokens, replies, models) -> list:
+        if not tokens:
+            return [("No Claude Code use", "")]
+        rows = [("Tokens", insights.short_number(tokens)), ("Replies", f"{replies:,}")]
+        for name, n in models[:4]:
+            share = 100 * n / tokens
+            rows.append((name, f"{insights.short_number(n)} \u00b7 " + (f"{share:.0f}%" if share >= 1 else "<1%")))
+        return rows
 
     def _pace_card(self, i, v, y, shapes) -> float:
         M, W, top = 10, DRAWER_W, y
@@ -646,8 +711,8 @@ class Drawer(_Window):
         shapes.insert(0, ("card", M, top, W - 2 * M, y - top))
         return y + 8
 
-    def _chart(self, y, shapes, title, days, fmt, notes, empty="") -> float:
-        """Seven bars. The value of today, or of the bar under the mouse, is on the right."""
+    def _chart(self, y, shapes, title, days, fmt, detail, notes, empty="") -> float:
+        """Seven bars. Pointing at one shows detail(day, value) above it."""
         M, W, H, top = 10, DRAWER_W, 44, y
         x, right = M + 12, W - M - 12
         self.text(x, y + 9, title, 12, FG2)
@@ -656,8 +721,7 @@ class Drawer(_Window):
             self.text(x, y - 3, empty, 11, FG2)
             y += 20
         else:
-            today = "Today " + fmt(days[-1][1] or 0)
-            self.text(x, y - 5, today, 13, FG, family=BOLD, tags=title)
+            self.text(x, y - 5, "Today " + fmt(days[-1][1] or 0), 13, FG, family=BOLD)
             y += 20
             peak = max((n or 0) for _, n in days) or 1
             step = (right - x) / len(days)
@@ -666,12 +730,11 @@ class Drawer(_Window):
                 shapes.append(("box", left + 4, y + H - h, step - 8, h, min(4, h / 2), ACCENT if value else TRACK,
                                None, (True, True, False, False)))        # flat on the baseline
                 name = f"{day:%a}"
-                self.text(left + step / 2, y + H + 5, name, 10, FG if n == len(days) - 1 else FG2, "n")
+                color = FG if n == len(days) - 1 else FG2
+                label = self.text(left + step / 2, y + H + 5, name, 10, color, "n")
                 hit = self.cv.create_rectangle(*(self.px(q) for q in (left, y - 4, left + step, y + H + 20)),
                                                fill="", outline="")
-                label = today if n == len(days) - 1 else f"{day:%A} " + (fmt(value) if value is not None else "not recorded")
-                self.cv.tag_bind(hit, "<Enter>", lambda e, t=label: self.cv.itemconfig(title, text=t))
-                self.cv.tag_bind(hit, "<Leave>", lambda e: self.cv.itemconfig(title, text=today))
+                self._hover((title, day), hit, label, color, detail(day, value), left + step / 2, y - 4, y + H + 20)
             y += H + 24
             for name, share in notes:
                 self.text(x, y, name, 11, FG2)
@@ -683,6 +746,24 @@ class Drawer(_Window):
         y += 6
         shapes.insert(0, ("card", M, top, W - 2 * M, y - top))
         return y + 8
+
+    def _hover(self, bar, hit, label, color, rows, cx, top, bottom):
+        def enter(_=None):
+            if self.moving:
+                return
+            self.cv.itemconfig(label, fill=ACCENT)
+            x, y = self.win.winfo_rootx(), self.win.winfo_rooty()
+            day = bar[1]
+            self.tip.show_at(bar, f"{day:%A}, {day.day} {day:%b}", rows,
+                             x + self.px(cx), y + self.px(top), y + self.px(bottom))
+
+        def leave(_):
+            self.cv.itemconfig(label, fill=color)
+            self.tip.hide()
+        self.cv.tag_bind(hit, "<Enter>", enter)
+        self.cv.tag_bind(hit, "<Leave>", leave)
+        if self.tip.bar == bar:             # redrawn with new numbers under the mouse
+            enter()
 
 
 # ── Tray icon ────────────────────────────────────────────────────────────────

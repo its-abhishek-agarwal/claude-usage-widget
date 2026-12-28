@@ -1,4 +1,5 @@
 import sys, unittest
+from datetime import datetime, timezone
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import tracker_ui as ui
@@ -49,6 +50,32 @@ class Drawn(unittest.TestCase):
         box = panel.cv.bbox("all")
         self.assertTrue(box[0] >= 20 and box[2] <= 22 + width + 3, box)
         self.assertEqual(panel._breakdown([("Chats", 9)], 22, 0, width), 17)
+
+    def test_loading_says_why_it_waits(self):
+        pill, now = ui.Pill(self.root, 1.0, *[None] * 4), datetime.now(timezone.utc)
+        shown = lambda: [pill.cv.itemcget(i, "text") for i in pill.cv.find_all() if pill.cv.type(i) == "text"][0]
+        pill.render(ui.View(now))
+        self.assertEqual(shown(), "Loading\u2026")
+        pill.render(ui.View(now, status="Blocked by claude.ai", stale=True))
+        self.assertEqual(shown(), "Blocked by claude.ai")
+
+    def test_bar_details(self):
+        self.assertEqual(ui.Drawer._week_rows(21.4, 11.1), [("Of the weekly limit", "21%"), ("Your daily average", "11%")])
+        self.assertEqual(ui.Drawer._week_rows(None, 11), [("Not recorded, the widget was not running", "")])
+        self.assertEqual(ui.Drawer._code_rows(0, 0, []), [("No Claude Code use", "")])
+        self.assertEqual(ui.Drawer._code_rows(2_000_000, 1234, [("Opus 5.6", 1_990_000), ("Haiku 4.5", 10_000)]), [
+            ("Tokens", "2M"), ("Replies", "1,234"), ("Opus 5.6", "2M \u00b7 100%"), ("Haiku 4.5", "10K \u00b7 <1%")])
+
+    def test_details_stay_on_screen(self):
+        tip = ui.Tip(self.root, 1.0)
+        left, top, right, bottom = ui.work_area(0, 0)
+        for cx, at in ((right - 2, bottom - 100), (left + 2, top + 5)):
+            tip.show_at("bar", "Monday, 21 Dec", [("Of the weekly limit", "21%")], cx, at, at + 60)
+            tip.win.update()
+            x, y, w, h = tip.rect()
+            self.assertTrue(left <= x and x + w <= right and y >= top, (x, y, w, h))
+            self.assertTrue(y + h <= at or y >= at + 60)        # never over the bar
+        tip.hide()
 
 if __name__ == "__main__":
     unittest.main()

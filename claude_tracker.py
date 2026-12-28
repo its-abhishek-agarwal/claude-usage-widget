@@ -40,7 +40,7 @@ import tracker_server as server
 import tracker_store as store
 import tracker_ui as ui
 
-VERSION   = "2.0.1"
+VERSION   = "2.0.2"
 API       = "https://claude.ai/api/organizations"
 USAGE_URL = "https://claude.ai/settings/usage"
 STORE_URL = "https://chromewebstore.google.com/detail/claude-usage-tracker/" + install.STORE_ID
@@ -71,6 +71,9 @@ class _SystemCerts(HTTPAdapter):
 
 class Api:
     def __init__(self):
+        self._connect()
+
+    def _connect(self):
         self.http = requests.Session()
         self.http.mount("https://", _SystemCerts())
         self.http.headers.update({
@@ -80,6 +83,16 @@ class Api:
         self._key = None
 
     def get(self, key: str, path: str = ""):
+        try:
+            return self._get(key, path)
+        except LoginExpired:
+            raise
+        except Exception:
+            # Cloudflare can keep refusing a session it once distrusted (VPN, network change), so start a new one.
+            self._connect()
+            raise
+
+    def _get(self, key: str, path: str):
         if key != self._key:
             self.http.cookies.clear()
             self.http.cookies.set("sessionKey", key, domain=".claude.ai")
@@ -214,7 +227,7 @@ class App:
         return insights.Insights(
             week_pct=snap.week.pct if snap.week else None,
             week_gone=core.window_gone(snap.week, now) if snap.week else None,
-            session_rate=None if rate is None else rate * 3600,
+            session_rate=None if rate is None else rate * 3600, code_detail=self.usage.code_detail(now),
             days=self.usage.week_by_day(self.org or "demo", now),
             code_days=code_days, code_models=code_models, scanning=self.scanning)
 
@@ -239,7 +252,7 @@ class App:
             text, pct = core.pill_view(v.snap, v.now, v.pill)
             ok = v.state == "ok"
             self.tray.icon = ui.tray_image(pct if ok else None, ui.level_color(pct, v.snap))
-            self.tray.title = f"Claude: {text}" if ok else "Claude: not connected"
+            self.tray.title = "Claude: " + (text if ok else "not connected" if self.login_bad else v.status or "loading")
 
     def _place_pill(self):
         pos = self.cfg.get("pill")
@@ -327,7 +340,11 @@ class App:
         except requests.HTTPError as exc:
             code = exc.response.status_code
             log.warning("Usage request failed: HTTP %s", code)
-            self._fail("Claude is limiting requests" if code == 429 else f"claude.ai error {code}")
+            first = self.error != "Blocked by claude.ai"
+            self._fail("Claude is limiting requests" if code == 429 else
+                       "Blocked by claude.ai" if code == 403 else f"claude.ai error {code}")
+            if code == 403 and first:
+                return RETRY_SECONDS            # the new session usually gets through
             wait = exc.response.headers.get("Retry-After", "")
             return min(1800, max(POLL_SECONDS, int(wait))) if wait.isdigit() else POLL_SECONDS * (3 if code == 429 else 1)
         except (requests.RequestException, ValueError) as exc:

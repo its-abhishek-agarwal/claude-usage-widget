@@ -1,3 +1,12 @@
+**New in 2.0.2**
+- Point at a bar in the Insights drawer to see that day: the share of the weekly limit next to your daily average, or Claude Code tokens, replies and models
+
+**Fixed in 2.0.2**
+- The widget could stay on "Loading" until it was restarted, when claude.ai refused its first request after the PC started. It now opens a new connection by itself
+- While it waits for the first numbers, the widget says what is wrong instead of only "Loading"
+
+---
+
 **Fixed in 2.0.1**
 - The widget could get stuck on old numbers, and refresh did nothing, after Windows or a cleanup tool emptied the Temp folder. It no longer keeps its files there
 - Updating could fail without a message on a slow or busy PC

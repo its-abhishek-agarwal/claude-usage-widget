@@ -30,6 +30,7 @@ class Insights:
     days: list = field(default_factory=list)        # [(date, percent of weekly limit or None)]
     code_days: list = field(default_factory=list)   # [(date, tokens)], empty without Claude Code
     code_models: list = field(default_factory=list) # [(name, tokens)], largest first
+    code_detail: dict = field(default_factory=dict) # {date: (replies, [(name, tokens)])}
     scanning: bool = False
 
 
@@ -176,3 +177,14 @@ class UsageLog:
         if not by_model:
             return [], []
         return ([(d, by_day.get(d.isoformat(), 0)) for d in days], [(model_name(m), t) for m, t in by_model])
+
+    def code_detail(self, now: datetime) -> dict:
+        """{date: (replies, [(model, tokens)])} for the last days with any use."""
+        with self._lock:
+            rows = self.db.execute("SELECT day, model, COUNT(*), SUM(tokens) FROM messages WHERE day >= ? "
+                                   "GROUP BY day, model ORDER BY 4 DESC", (last_days(now)[0].isoformat(),)).fetchall()
+        out: dict = {}
+        for day, model, replies, tokens in rows:
+            seen, models = out.get(date.fromisoformat(day), (0, []))
+            out[date.fromisoformat(day)] = seen + replies, models + [(model_name(model), tokens)]
+        return out

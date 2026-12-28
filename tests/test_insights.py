@@ -79,6 +79,14 @@ class ClaudeCode(unittest.TestCase):
         self.file.write_text(reply("m1", 10) + reply("m2", 1) + reply("m3", 4, NOW - timedelta(days=2)), "utf-8")
         self.assertEqual(self.scan()[0][-3:], [4, 0, 11])
 
+    def test_detail_of_each_day(self):
+        self.file.write_text(reply("m1", 10) + reply("m1", 30) + reply("m2", 20) + reply("m3", 5, model="claude-haiku-4-5")
+                             + reply("m4", 7, NOW - timedelta(days=1)), "utf-8")
+        self.scan()
+        today = NOW.date()
+        self.assertEqual(self.log.code_detail(NOW), {today: (3, [("Opus 5.6", 50), ("Haiku 4.5", 5)]),
+                                                     today - timedelta(days=1): (1, [("Opus 5.6", 7)])})
+
     def test_nothing_there(self):
         self.assertEqual(self.scan(), ([], []))
         self.log.scan_claude_code(self.root / "missing", NOW)

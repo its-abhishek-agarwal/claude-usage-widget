@@ -374,11 +374,13 @@ class Panel(_Window):
             self.drawer.appear(self)
 
     def on_top(self):
-        keep_on_top(self.win)
+        # From the top down, so no window is ever covered for a moment: that flickers.
+        tip = self.drawer.tip
+        if tip.visible:
+            keep_on_top(tip.win)
+        keep_on_top(self.win, below=tip.win if tip.visible else None)
         if self.drawer.visible:
             keep_on_top(self.drawer.win, below=self.win)
-            if self.drawer.tip.visible:
-                keep_on_top(self.drawer.tip.win)
 
     def _down(self, e):
         self._drag = (e.x_root - self.win.winfo_x(), e.y_root - self.win.winfo_y())
@@ -549,7 +551,15 @@ class Tip(_Window):
         x = max(left, min(cx - self.w // 2, right - self.w))
         above = top - self.h - self.px(6)
         self.win.geometry(f"{self.w}x{self.h}+{x}+{above if above >= area_top else bottom + self.px(6)}")
-        self.show()
+        if self.visible:
+            self.win.update_idletasks()     # move and redraw in one go
+        else:
+            self.show()
+
+    def leave(self):
+        """Hide, unless the mouse moves straight on to another bar."""
+        self.bar = None
+        self.win.after(60, lambda: self.bar or self.hide())
 
     def hide(self):
         self.bar = None
@@ -651,11 +661,12 @@ class Drawer(_Window):
         known = [u for _, u in i.days if u is not None]
         average = sum(known) / len(known) if known else 0
         y = self._chart(y, shapes, "Weekly limit used per day", i.days, lambda u: f"{u:.0f}%",
-                        lambda d, u: self._week_rows(u, average), "",
+                        f"Daily avg {average:.0f}%", lambda d, u: self._week_rows(u), "",
                         "" if any(known) else "Fills in while the widget runs")
         if i.code_days:
             y = self._chart(y, shapes, "Claude Code on this PC", i.code_days,
                             lambda n: insights.short_number(n) + " tokens",
+                            f"Total {insights.short_number(sum(n for _, n in i.code_days))} tokens",
                             lambda d, n: self._code_rows(n, *i.code_detail.get(d, (0, []))), self._models(i.code_models))
         elif i.scanning:
             shapes.append(("card", M, y, W - 2 * M, 40))
@@ -670,10 +681,10 @@ class Drawer(_Window):
         return [(name, f"{100 * t / total:.0f}%") for name, t in models[:3] if t / total >= .005]
 
     @staticmethod
-    def _week_rows(used, average) -> list:
+    def _week_rows(used) -> list:
         if used is None:
             return [("Not recorded, the widget was not running", "")]
-        return [("Of the weekly limit", f"{used:.0f}%"), ("Your daily average", f"{average:.0f}%")]
+        return [("Of the weekly limit", f"{used:.0f}%")]
 
     @staticmethod
     def _code_rows(tokens, replies, models) -> list:
@@ -711,8 +722,8 @@ class Drawer(_Window):
         shapes.insert(0, ("card", M, top, W - 2 * M, y - top))
         return y + 8
 
-    def _chart(self, y, shapes, title, days, fmt, detail, notes, empty="") -> float:
-        """Seven bars. Pointing at one shows detail(day, value) above it."""
+    def _chart(self, y, shapes, title, days, fmt, summary, detail, notes, empty="") -> float:
+        """Seven bars, with today on the left and `summary` on the right above them. Pointing at one shows detail(day, value) above it."""
         M, W, H, top = 10, DRAWER_W, 44, y
         x, right = M + 12, W - M - 12
         self.text(x, y + 9, title, 12, FG2)
@@ -721,7 +732,11 @@ class Drawer(_Window):
             self.text(x, y - 3, empty, 11, FG2)
             y += 20
         else:
-            self.text(x, y - 5, "Today " + fmt(days[-1][1] or 0), 13, FG, family=BOLD)
+            today = "Today " + fmt(days[-1][1] or 0)
+            if self.measure(today, 13, BOLD) + 10 + self.measure(summary) > right - x:
+                today = today.removesuffix(" tokens")       # the summary says it too
+            self.text(x, y - 5, today, 13, FG, family=BOLD)
+            self.text(right, y - 3, summary, 11, FG2, "ne")
             y += 20
             peak = max((n or 0) for _, n in days) or 1
             step = (right - x) / len(days)
@@ -759,7 +774,7 @@ class Drawer(_Window):
 
         def leave(_):
             self.cv.itemconfig(label, fill=color)
-            self.tip.hide()
+            self.tip.leave()
         self.cv.tag_bind(hit, "<Enter>", enter)
         self.cv.tag_bind(hit, "<Leave>", leave)
         if self.tip.bar == bar:             # redrawn with new numbers under the mouse

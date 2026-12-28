@@ -1,4 +1,4 @@
-import sys, unittest
+import sys, time, unittest
 from datetime import datetime, timezone
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -60,11 +60,41 @@ class Drawn(unittest.TestCase):
         self.assertEqual(shown(), "Blocked by claude.ai")
 
     def test_bar_details(self):
-        self.assertEqual(ui.Drawer._week_rows(21.4, 11.1), [("Of the weekly limit", "21%"), ("Your daily average", "11%")])
-        self.assertEqual(ui.Drawer._week_rows(None, 11), [("Not recorded, the widget was not running", "")])
+        self.assertEqual(ui.Drawer._week_rows(21.4), [("Of the weekly limit", "21%")])
+        self.assertEqual(ui.Drawer._week_rows(None), [("Not recorded, the widget was not running", "")])
         self.assertEqual(ui.Drawer._code_rows(0, 0, []), [("No Claude Code use", "")])
         self.assertEqual(ui.Drawer._code_rows(2_000_000, 1234, [("Opus 5.6", 1_990_000), ("Haiku 4.5", 10_000)]), [
             ("Tokens", "2M"), ("Replies", "1,234"), ("Opus 5.6", "2M \u00b7 100%"), ("Haiku 4.5", "10K \u00b7 <1%")])
+
+    def test_today_and_total_fit_on_one_line(self):
+        day = datetime.now().date()
+        for scale in (1.0, 1.25, 1.5):
+            for n in (999, 1_700_000, 88_800_000, 888_800_000_000):
+                drawer = ui.Drawer(self.root, scale)
+                drawer.render(ui.View(datetime.now(timezone.utc), insights=ui.insights.Insights(
+                    days=[(day, 100.0)], code_days=[(day, n)], code_models=[("Opus 5.6", n)])))
+                box = {}
+                for i in drawer.cv.find_all():
+                    word = drawer.cv.type(i) == "text" and drawer.cv.itemcget(i, "text").split()[0]
+                    if word in ("Today", "Total"):
+                        box[word] = drawer.cv.bbox(i)
+                self.assertLess(box["Today"][2] + 5, box["Total"][0], (scale, n))
+
+    def test_details_stay_while_moving_to_the_next_bar(self):
+        tip = ui.Tip(self.root, 1.0)
+        tip.show_at("a", "Monday", [], 500, 500, 560)
+        tip.leave()
+        tip.show_at("b", "Tuesday", [], 540, 500, 560)
+        self.wait(.15)
+        self.assertTrue(tip.visible)
+        tip.leave()
+        self.wait(.15)
+        self.assertFalse(tip.visible)
+
+    def wait(self, seconds):
+        end = time.time() + seconds
+        while time.time() < end:
+            self.root.update()
 
     def test_details_stay_on_screen(self):
         tip = ui.Tip(self.root, 1.0)

@@ -40,7 +40,7 @@ import tracker_server as server
 import tracker_store as store
 import tracker_ui as ui
 
-VERSION   = "2.0.2"
+VERSION   = "2.0.3"
 API       = "https://claude.ai/api/organizations"
 USAGE_URL = "https://claude.ai/settings/usage"
 STORE_URL = "https://chromewebstore.google.com/detail/claude-usage-tracker/" + install.STORE_ID

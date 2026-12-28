@@ -1,5 +1,11 @@
+**Changed in 2.0.3**
+- The box with a day's details no longer flickers
+- The Insights drawer shows your daily average and the 7-day Claude Code total next to today's numbers
+
+---
+
 **New in 2.0.2**
-- Point at a bar in the Insights drawer to see that day: the share of the weekly limit next to your daily average, or Claude Code tokens, replies and models
+- Point at a bar in the Insights drawer to see that day: the share of the weekly limit, or Claude Code tokens, replies and models
 
 **Fixed in 2.0.2**
 - The widget could stay on "Loading" until it was restarted, when claude.ai refused its first request after the PC started. It now opens a new connection by itself

@@ -79,12 +79,14 @@ class Drawn(unittest.TestCase):
         for text, name in (("Ko-fi", "kofi"), ("Razorpay", "razorpay")):
             item = next(i for i in cv.find_all() if cv.type(i) == "text" and cv.itemcget(i, "text") == text)
             x0, y0, x1, y1 = cv.bbox(item)
-            at = dict(x=(x0 + x1) // 2, y=(y0 + y1) // 2)
+            at = dict(x=x0 - 6, y=(y0 + y1) // 2)          # inside the border, beside the text
             cv.event_generate("<Motion>", **at)
             cv.event_generate("<ButtonPress-1>", **at)
             cv.event_generate("<ButtonRelease-1>", **at)
             self.root.update()
             self.assertEqual(clicked[-1:], [name])
+        texts = {cv.itemcget(i, "text"): cv.bbox(i) for i in cv.find_all() if cv.type(i) == "text"}
+        self.assertLess(texts["\u2764"][2] + 10, texts["Razorpay"][0])
         panel.hide()
 
     def test_today_and_total_fit_on_one_line(self):

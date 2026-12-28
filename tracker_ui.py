@@ -391,7 +391,8 @@ class Panel(_Window):
             self.drawer.shifted = 0             # it stays where the user puts it
             self.move(e.x_root - self._drag[0], e.y_root - self._drag[1])
 
-    def _clickable(self, item, hint, command, color):
+    def _clickable(self, item, hint, command, color, hit=None):
+        """`hit` is an invisible area that reacts instead of the text alone."""
         def enter(_):
             self.cv.itemconfig(item, fill=FG)
             self.cv.itemconfig(self._status_id, text=hint)
@@ -401,9 +402,10 @@ class Panel(_Window):
             self.cv.itemconfig(item, fill=color)
             self.cv.itemconfig(self._status_id, text=self._status)
             self.cv.configure(cursor="")
-        self.cv.tag_bind(item, "<Enter>", enter)
-        self.cv.tag_bind(item, "<Leave>", leave)
-        self.cv.tag_bind(item, "<ButtonRelease-1>", lambda e: (self.cv.configure(cursor=""), command()))
+        target = hit or item
+        self.cv.tag_bind(target, "<Enter>", enter)
+        self.cv.tag_bind(target, "<Leave>", leave)
+        self.cv.tag_bind(target, "<ButtonRelease-1>", lambda e: (self.cv.configure(cursor=""), command()))
 
     def _button(self, cx, cy, icon, hint, command, size):
         # An invisible square makes the target 24px, not just the glyph.
@@ -506,13 +508,17 @@ class Panel(_Window):
     def _donate_card(self, y, shapes) -> float:
         M, W = 10, PANEL_W
         x, right = M + 12, W - M - 12
-        shapes.append(("card", M, y, W - 2 * M, 34))
-        self.runs(x, y + 9, [("Loved it ", FONT, FG2), ("\u2764", "Segoe UI Symbol", RED)], 12)
-        kofi = self.text(right, y + 9, "Ko-fi", 12, ACCENT, "ne", BOLD)
-        self._clickable(kofi, "Donate on Ko-fi", self.do["kofi"], ACCENT)
-        razorpay = self.text(right - self.measure("Ko-fi", 12, BOLD) - 18, y + 9, "Razorpay", 12, ACCENT, "ne", BOLD)
-        self._clickable(razorpay, "Donate with Razorpay", self.do["razorpay"], ACCENT)
-        return y + 42
+        shapes.append(("card", M, y, W - 2 * M, 42))
+        self.runs(x, y + 13, [("Loved it? Show support ", FONT, FG2), ("\u2764", "Segoe UI Symbol", RED)])
+        for name, hint, action in (("Ko-fi", "Donate on Ko-fi", "kofi"), ("Razorpay", "Donate with Razorpay", "razorpay")):
+            w = self.measure(name, 11, BOLD) + 18
+            left = right - w
+            shapes.append(("box", left, y + 9, w, 24, 12, CARD, DIVIDER))       # outline only
+            label = self.text(left + w / 2, y + 20.5, name, 11, ACCENT, "center", BOLD)
+            hit = self.cv.create_rectangle(*(self.px(q) for q in (left, y + 9, right, y + 33)), fill="", outline="")
+            self._clickable(label, hint, self.do[action], ACCENT, hit)
+            right = left - 6
+        return y + 50
 
     def _connect_card(self, y, shapes) -> float:
         M, W = 10, PANEL_W

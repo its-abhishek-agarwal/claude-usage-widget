@@ -38,12 +38,10 @@ Privacy policy: https://claude-usage-limit-tracker.vercel.app/privacy.html
 
 | Permission | Reason |
 |---|---|
-| cookies | Reads the claude.ai session key and organization ID, so the user's own usage can be requested for the right account, also by the widget when the browser is closed |
-| alarms | Every 30 seconds, asks the widget on the same PC whether it needs new numbers. Every 5 minutes, checks that it has the current sign-in |
-| nativeMessaging | Starts the installed widget if it is not running |
-| webNavigation | Updates the widget's sign-in when a claude.ai page finishes loading |
-| Host access: claude.ai | Needed to read those two cookies and to request the user's own usage and list of plans |
-| Host access: 127.0.0.1 | The widget on the same PC |
-| Host access: claude-usage-limit-tracker.vercel.app | Creates the order when the user clicks the donation button |
+| cookies | Reads two claude.ai cookies: the session key and the active organization ID. They are used to request the user's own usage for the right account, and are passed only to the companion desktop widget on the same PC (127.0.0.1), which uses them when no browser is open. They are never sent to the developer or to any third party. |
+| alarms | Every 30 seconds, asks the desktop widget on the same PC whether it needs new usage numbers, and requests them from claude.ai only when it does. Every 5 minutes, checks that the widget has the current sign-in. |
+| nativeMessaging | Starts the installed desktop widget if it is not already running. |
+| webNavigation | Detects when a claude.ai page has finished loading, so the widget's sign-in and usage numbers are updated right away. Other websites are ignored. |
+| Host permission | https://claude.ai: reads the two cookies above and requests the user's own usage and list of plans. http://127.0.0.1:9871: passes them to the companion desktop widget on the same PC. https://claude-usage-limit-tracker.vercel.app: the developer's website, used only to create a payment order when the user clicks the donation button. |
 
-Data use: tick "Authentication information". It is handled by the extension, but never sent to the developer.
+Data use: tick "Authentication information", "Financial and payment information" (extra credit spending and balance) and "Website content" (usage numbers read from claude.ai). Data passed only to a program on the same PC must be declared too.

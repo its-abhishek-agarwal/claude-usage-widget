@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Claude Usage Tracker Widget",
-  "version": "1.4",
+  "version": "1.5",
   "description": "Real-time Claude.ai usage stats in a sleek floating widget. Works with the Windows desktop app — no tab switching, no guesswork.",
   "permissions": [
     "cookies",

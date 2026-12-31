@@ -63,7 +63,9 @@ class Unpacked(unittest.TestCase):
 class App:
     def __init__(self): self.calls = []
     def status(self): return {"pct": 27.0, "auth": True}
+    def wanted(self): return {"due": False}
     def on_login(self, k, o): self.calls.append(("login", k, o))
+    def on_usage(self, *a): self.calls.append(("usage", *a))
     def on_register(self, i): self.calls.append(("register", i))
     def show(self): self.calls.append(("show",))
     def quit(self): self.calls.append(("quit",))
@@ -97,8 +99,19 @@ class Server(unittest.TestCase):
         for h in ({"Origin": "https://evil.example"}, {"Origin": "null"}, {"Sec_Fetch_Site": "cross-site"},
                   {"Host": "evil.example:9871"}, {"Origin": EXT + ".evil.example"}):
             for path, body in (("/status", None), ("/register?id=" + "b" * 32, None), ("/cookies", self.LOGIN),
-                               ("/quit", {})):
+                               ("/quit", {}), ("/wanted", None), ("/usage", {"org": ORG, "usage": {}})):
                 self.assertEqual(self.call(path, body, **h), (403, None), (h, path))
+        self.assertEqual(self.app.calls, [])
+
+    def test_usage_from_the_extension(self):
+        self.assertEqual(self.call("/wanted", Origin=EXT), (200, EXT))
+        self.assertEqual(self.call("/usage", {"org": ORG, "usage": {"a": 1}, "accounts": []}, Origin=EXT)[0], 200)
+        self.assertEqual(self.call("/usage", {"org": ORG, "error": 403}, Origin=EXT)[0], 200)
+        self.assertEqual(self.app.calls, [("usage", ORG, {"a": 1}, [], 0), ("usage", ORG, None, None, 403)])
+        self.app.calls.clear()
+        for body in (b"", b"{", [], {}, {"org": "../x", "usage": {}}, {"org": 5, "usage": {}}, {"org": ORG, "usage": []},
+                     {"org": ORG, "usage": {}, "accounts": {}}, {"org": ORG, "error": "x"}):
+            self.assertEqual(self.call("/usage", body)[0], 400, body)
         self.assertEqual(self.app.calls, [])
 
     def test_bad_login_payloads(self):

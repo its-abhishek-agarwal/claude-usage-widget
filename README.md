@@ -43,6 +43,7 @@ Releases are built by GitHub Actions from a version tag (`.github/workflows/rele
 
 ## Troubleshooting
 
+- "Blocked by claude.ai" or "Open claude.ai to update": claude.ai's bot protection refused the widget. Open claude.ai in the browser that has the extension (1.5 or newer), and the numbers return within 30 seconds
 - The log is at `%USERPROFILE%\.claude_tracker\tracker.log`. It never contains your login
 - Setup problems with `run.bat` are written to `install.log`
 
@@ -63,7 +64,7 @@ tests/               python -m unittest discover -s tests
 
 ## Privacy
 
-The widget calls claude.ai directly from your PC. Nothing is sent anywhere else. Your login is stored encrypted for your Windows user, and websites cannot reach the widget's local connection. The insights drawer reads only token counts from Claude Code's log files, never messages, and only while it is open. Full text: [privacy policy](https://claude-usage-limit-tracker.vercel.app/privacy.html)
+The browser extension asks claude.ai for your usage and passes the numbers to the widget on the same PC. When no browser is open, the widget asks claude.ai itself. Nothing is sent anywhere else. Your login is stored encrypted for your Windows user, and websites cannot reach the widget's local connection. The insights drawer reads only token counts from Claude Code's log files, never messages, and only while it is open. Full text: [privacy policy](https://claude-usage-limit-tracker.vercel.app/privacy.html)
 
 ---
 

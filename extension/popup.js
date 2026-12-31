@@ -1,5 +1,5 @@
 // The widget has no updater of its own, so the popup points out a newer one.
-const WIDGET_VERSION = "2.0.0";
+const WIDGET_VERSION = "2.1.0";
 
 function isOlder(version) {        // version 1 does not report its version
   const [a, b] = [version || "1", WIDGET_VERSION].map((v) => v.split(".").map(Number));
@@ -71,6 +71,7 @@ document.getElementById("syncBtn").addEventListener("click", async () => {
       body: JSON.stringify({ sessionKey: sk.value, lastActiveOrg: org.value }),
     }).then((r) => r.ok, () => false);
     btn.textContent = sent ? "Synced ✓" : "Widget not running";
+    chrome.runtime.sendMessage("usage").catch(() => {});
     setTimeout(load, 1500);
   } else {
     btn.textContent = "Not logged in to Claude.ai";

@@ -11,8 +11,8 @@ py -3.11 setup_env.py .build-venv requirements-build.txt
 if errorlevel 1 goto failed
 copy /y requirements-build.txt .build-venv\installed.txt >nul
 :build
-"%VPY%" -m unittest discover -s tests
-if errorlevel 1 goto failed
+rem A crash has a negative exit code, which "if errorlevel 1" does not see.
+"%VPY%" -m unittest discover -s tests || goto failed
 "%VPY%" -m PyInstaller ClaudeTracker.spec --clean --noconfirm --log-level WARN
 if errorlevel 1 goto failed
 "%VPY%" -c "import shutil; shutil.make_archive('dist/ClaudeTracker-extension', 'zip', 'extension')"

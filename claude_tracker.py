@@ -40,7 +40,7 @@ import tracker_server as server
 import tracker_store as store
 import tracker_ui as ui
 
-VERSION   = "2.0.4"
+VERSION   = "2.1.0"
 API       = "https://claude.ai/api/organizations"
 USAGE_URL = "https://claude.ai/settings/usage"
 STORE_URL = "https://chromewebstore.google.com/detail/claude-usage-tracker/" + install.STORE_ID
@@ -51,6 +51,7 @@ POLL_SECONDS  = 120
 RETRY_SECONDS = 30          # after a network error
 MIN_GAP       = 5           # never call the API more often than this
 ORG_REFRESH   = 3600
+BROWSER_ASKS  = 90          # the extension asks every 30 s; after this long the browser is closed
 SCAN_SECONDS  = 60          # Claude Code logs, only while the drawer is open
 
 log = logging.getLogger("tracker")
@@ -118,6 +119,9 @@ class App:
         self.key     = self.cfg.session_key
         self.org     = self.cfg.get("org_id", "")
         self.orgs: list = []
+        self.orgs_at = float("-inf")
+        self.browser_until = 0.0                    # until then the extension brings the numbers
+        self.browser_pause = 0.0                    # until then it is not asked, because it failed
         self.snap: core.Snapshot | None = None
         self.samples: deque = deque(maxlen=720)     # (time, session percent)
         self.updated: datetime | None = None
@@ -312,7 +316,6 @@ class App:
         self.wake.set()
 
     def _poll(self):
-        orgs_at, orgs_key = 0.0, None
         while True:
             self.wake.clear()
             delay = POLL_SECONDS
@@ -321,14 +324,15 @@ class App:
             else:
                 with self.lock:
                     key, org = self.key, self.org
-                if key and org:
+                if self._browser_active() and not self.checking:
+                    delay = RETRY_SECONDS
+                elif key and org:
                     delay = self._fetch(key, org)
-                    if not self.login_bad and (key != orgs_key or time.monotonic() - orgs_at > ORG_REFRESH):
-                        if self._fetch_orgs(key):
-                            orgs_at, orgs_key = time.monotonic(), key
+                    if not self.login_bad and time.monotonic() - self.orgs_at > ORG_REFRESH:
+                        self._fetch_orgs(key)
                 else:
                     self._expired(None)
-            if self.checking:
+            if self.checking and not self._browser_active():
                 self.checking = False
                 self.ui(self.render)
             time.sleep(MIN_GAP)
@@ -343,9 +347,11 @@ class App:
         except requests.HTTPError as exc:
             code = exc.response.status_code
             log.warning("Usage request failed: HTTP %s", code)
-            first = self.error != "Blocked by claude.ai"
+            # Only a real browser reliably passes Cloudflare's check (see on_usage).
+            blocked = "Open claude.ai to update" if self.cfg.get("browser_updates") else "Blocked by claude.ai"
+            first = self.error != blocked
             self._fail("Claude is limiting requests" if code == 429 else
-                       "Blocked by claude.ai" if code == 403 else f"claude.ai error {code}")
+                       blocked if code == 403 else f"claude.ai error {code}")
             if code == 403 and first:
                 return RETRY_SECONDS            # the new session usually gets through
             wait = exc.response.headers.get("Retry-After", "")
@@ -373,6 +379,7 @@ class App:
                 self.samples.clear()                    # new window
             self.samples.append((now, pct))
             self.snap, self.updated, self.error, self.login_bad = snap, now, "", False
+            self.checking = False
             if not self.demo:
                 self.usage.record(self.org, snap.week, now)
             state = dict(self.cfg.get("alert_state") or {})
@@ -388,11 +395,15 @@ class App:
 
     def _fail(self, message: str):
         with self.lock:
+            if self._browser_active():
+                return                              # its numbers are on the way
             self.error = message
         self.ui(self.render)
 
     def _expired(self, bad_key):
         """Look for a newer login in Firefox, else ask the user to connect."""
+        if self._browser_active():
+            return
         key, org = store.firefox_login()
         if key and key != bad_key:
             return self.on_login(key, org)
@@ -402,16 +413,54 @@ class App:
             self.login_bad = True
         self.ui(self.render)
 
-    def _fetch_orgs(self, key) -> bool:
+    def _fetch_orgs(self, key):
         try:
             orgs = core.chat_orgs(self.api.get(key))
         except (LoginExpired, requests.RequestException, ValueError, OSError) as exc:
             log.warning("Account list failed: %s", type(exc).__name__)
-            return False
+            return
         with self.lock:
-            self.orgs = orgs
+            if key == self.key:
+                self.orgs, self.orgs_at = orgs, time.monotonic()
         self.ui(self.render)
-        return True
+
+    # ── Usage from the browser extension ─────────────────────────────────────
+    # Cloudflare often refuses requests from a program like this one. The extension runs in
+    # the user's own browser, so it does the asking whenever a browser is open.
+
+    def _browser_active(self) -> bool:
+        return time.monotonic() < self.browser_until
+
+    def wanted(self) -> dict:
+        """The extension asks this every 30 seconds."""
+        now = time.monotonic()
+        with self.lock:
+            if self.demo or now < self.browser_pause:
+                return {"due": False}
+            self.browser_until = now + BROWSER_ASKS
+            session = self.snap.session if self.snap else None
+            due = (self.checking or not self.updated
+                   or utcnow() - self.updated >= timedelta(seconds=POLL_SECONDS - 10)
+                   or bool(session and session.resets_at and self.updated < session.resets_at <= utcnow()))
+            return {"due": due, "org": self.org, "accounts": now - self.orgs_at > ORG_REFRESH}
+
+    def on_usage(self, org: str, usage: dict | None, accounts: list | None, error: int = 0):
+        """The extension's answer. Without usage it failed, so the widget asks claude.ai itself."""
+        with self.lock:
+            if usage is None:
+                log.warning("The browser could not read the usage: HTTP %s", error)
+                self.browser_until, self.browser_pause = 0.0, time.monotonic() + POLL_SECONDS
+                return self.wake.set()
+            if not self.org:
+                self.cfg.set(browser_org=org)
+                self._use_org(org)
+            if org != self.org:
+                return                              # account changed while waiting
+            if accounts is not None:
+                self.orgs, self.orgs_at = core.chat_orgs(accounts), time.monotonic()
+            if not self.cfg.get("browser_updates"):
+                self.cfg.set(browser_updates=True)
+            self._accept(usage)
 
     # ── Accounts ─────────────────────────────────────────────────────────────
 
@@ -422,6 +471,7 @@ class App:
             if key != self.key:
                 self.key = self.cfg.session_key = key
                 self.login_bad = False
+                self.orgs_at = float("-inf")
             if org != self.cfg.get("browser_org") or not self.org:
                 self.cfg.set(browser_org=org)
                 self._use_org(org)
@@ -437,7 +487,7 @@ class App:
     def select_org(self, index: int):
         with self.lock:
             self._use_org(self.orgs[index]["uuid"])
-        self.wake.set()
+        self.refresh()
 
     def setup(self):
         if self._setup_win and self._setup_win.winfo_exists():

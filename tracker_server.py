@@ -11,6 +11,7 @@ log = logging.getLogger("tracker")
 
 PORT     = 9871
 MAX_BODY = 64 * 1024
+ORG_ID   = r"[0-9a-fA-F\-]{36}"
 CONTROL_HEADER = "X-Claude-Tracker"     # web pages cannot send this without our permission
 
 
@@ -35,7 +36,8 @@ class _Server(ThreadingHTTPServer):
 
 
 def make_server(app, port: int = PORT) -> ThreadingHTTPServer:
-    """`app` provides status(), on_login(key, org), on_register(id), show(), quit()."""
+    """`app` provides status(), wanted(), on_login(key, org), on_register(id), show(), quit(),
+    on_usage(org, usage, accounts, error)."""
 
     class Handler(BaseHTTPRequestHandler):
         timeout = 10
@@ -71,6 +73,8 @@ def make_server(app, port: int = PORT) -> ThreadingHTTPServer:
                 return
             if url.path == "/status":
                 self._reply(200, app.status())
+            elif url.path == "/wanted":
+                self._reply(200, app.wanted())
             elif url.path == "/register":
                 ext_id = (parse_qs(url.query).get("id") or [""])[0].strip()
                 if not re.fullmatch(r"[a-p]{32}", ext_id):
@@ -97,18 +101,33 @@ def make_server(app, port: int = PORT) -> ThreadingHTTPServer:
                     return self._reply(403, {"error": "forbidden"})
                 self._reply(200, {"ok": True})
                 return app.show() if self.path == "/show" else app.quit()
+            if self.path == "/usage":
+                return self._usage(body)
             if self.path != "/cookies":
                 return self._reply(404, {"error": "not found"})
             try:
                 data = json.loads(body)
                 key, org = str(data["sessionKey"]).strip(), str(data["lastActiveOrg"]).strip()
                 # Both end up in a request to claude.ai, so allow only safe characters.
-                if not re.fullmatch(r"[\w.\-%~+/=]{8,4096}", key) or not re.fullmatch(r"[0-9a-fA-F\-]{36}", org):
+                if not re.fullmatch(r"[\w.\-%~+/=]{8,4096}", key) or not re.fullmatch(ORG_ID, org):
                     raise ValueError("format")
             except (ValueError, KeyError, TypeError) as exc:
                 log.warning("Login from the browser refused: %s", type(exc).__name__)   # never log the content
                 return self._reply(400, {"error": "bad request"})
             app.on_login(key, org)
+            self._reply(200, {"ok": True})
+
+        def _usage(self, body: bytes):
+            try:
+                data = json.loads(body)
+                org, usage, accounts, error = data["org"], data.get("usage"), data.get("accounts"), data.get("error", 0)
+                if not (re.fullmatch(ORG_ID, org) and isinstance(usage, (dict, type(None)))
+                        and isinstance(accounts, (list, type(None))) and isinstance(error, int)):
+                    raise ValueError("format")
+            except (ValueError, KeyError, TypeError, AttributeError) as exc:
+                log.warning("Usage from the browser refused: %s", type(exc).__name__)
+                return self._reply(400, {"error": "bad request"})
+            app.on_usage(org, usage, accounts, error)
             self._reply(200, {"ok": True})
 
         def log_message(self, *a):

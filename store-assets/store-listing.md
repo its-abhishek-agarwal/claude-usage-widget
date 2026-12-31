@@ -1,4 +1,4 @@
-# Chrome Web Store listing for version 1.4
+# Chrome Web Store listing for version 1.5
 
 Upload `ClaudeTracker-extension.zip` from the [latest release](https://github.com/its-abhishek-agarwal/claude-usage-widget/releases/latest).
 
@@ -20,7 +20,7 @@ Setup:
 2. Click its icon, then Download Widget, and open the file. No administrator rights needed. Windows may warn about an unrecognized app because the file is not code-signed: choose More info, then Run anyway.
 3. Open claude.ai once. The widget connects by itself.
 
-Privacy: your sign-in goes only from your browser to the widget on the same PC, where it is stored encrypted. Nothing is sent to the developer.
+Privacy: your usage numbers and your sign-in go only from your browser to the widget on the same PC, where the sign-in is stored encrypted. Nothing is sent to the developer.
 
 Windows 10 and 11 only. The source code is on GitHub. Not affiliated with Anthropic.
 
@@ -38,11 +38,11 @@ Privacy policy: https://claude-usage-limit-tracker.vercel.app/privacy.html
 
 | Permission | Reason |
 |---|---|
-| cookies | Reads the claude.ai session key and organization ID, so the widget can request the user's own usage |
-| alarms | Checks every 5 minutes that the widget has the current sign-in |
+| cookies | Reads the claude.ai session key and organization ID, so the user's own usage can be requested for the right account, also by the widget when the browser is closed |
+| alarms | Every 30 seconds, asks the widget on the same PC whether it needs new numbers. Every 5 minutes, checks that it has the current sign-in |
 | nativeMessaging | Starts the installed widget if it is not running |
 | webNavigation | Updates the widget's sign-in when a claude.ai page finishes loading |
-| Host access: claude.ai | Needed to read those two cookies |
+| Host access: claude.ai | Needed to read those two cookies and to request the user's own usage and list of plans |
 | Host access: 127.0.0.1 | The widget on the same PC |
 | Host access: claude-usage-limit-tracker.vercel.app | Creates the order when the user clicks the donation button |
 

@@ -1,3 +1,9 @@
+**Fixed in 2.1.0**
+- "Blocked by claude.ai" and old numbers that never recovered. claude.ai's bot protection often refuses requests from a program, so the browser extension now reads your usage and hands it to the widget whenever your browser is open. This needs extension 1.5 or newer
+- With the browser closed, or with Firefox, the widget still asks claude.ai itself. If that is refused, it says "Open claude.ai to update"
+
+---
+
 **New in 2.0.4**
 - Links to support the project, under Extra credits
 
